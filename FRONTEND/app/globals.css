@@ -1,0 +1,147 @@
+@import "tailwindcss";
+@plugin "daisyui";
+
+
+/* ── Design Tokens ── */
+:root {
+  --bg-deep:    #04060F;
+  --bg-base:    #070B18;
+  --bg-surface: #0D1120;
+  --bg-card:    #111827;
+  --primary:    #10B981;
+  --primary-glow: rgba(16,185,129,0.25);
+  --secondary:  #06B6D4;
+  --accent:     #8B5CF6;
+  --danger:     #EF4444;
+  --warning:    #F59E0B;
+  --text:       #F0F4FF;
+  --text-muted: rgba(240,244,255,0.45);
+  --border:     rgba(240,244,255,0.07);
+  --border-hov: rgba(240,244,255,0.15);
+}
+
+/* ── Base Reset ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg-base);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1, h2, h3, h4, h5, h6, .heading-font {
+  font-family: 'Audiowide', 'Inter', sans-serif;
+}
+
+code, pre, .font-mono {
+  font-family: 'JetBrains Mono', 'Fira Code', 'Courier New', monospace;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(240,244,255,0.12); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(16,185,129,0.5); }
+
+/* ── Glow Animations ── */
+@keyframes pulse-glow {
+  0%, 100% { box-shadow: 0 0 0 0 var(--primary-glow); }
+  50%       { box-shadow: 0 0 20px 6px var(--primary-glow); }
+}
+@keyframes shimmer {
+  0%   { background-position: -200% center; }
+  100% { background-position:  200% center; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0px); }
+  50%       { transform: translateY(-4px); }
+}
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.animate-glow    { animation: pulse-glow 2.5s ease-in-out infinite; }
+.animate-float   { animation: float 3s ease-in-out infinite; }
+.animate-fade-up { animation: fadeSlideUp 0.35s ease-out forwards; }
+
+/* ── Gradient Text ── */
+.gradient-text {
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Glass Card ── */
+.glass {
+  background: rgba(13, 17, 32, 0.75);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--border);
+}
+.glass-hover {
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+}
+.glass-hover:hover {
+  border-color: var(--border-hov);
+  background: rgba(13, 17, 32, 0.9);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+
+/* ── Shimmer Loader ── */
+.shimmer-bg {
+  background: linear-gradient(90deg, rgba(255,255,255,0.04) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.04) 75%);
+  background-size: 200% auto;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* ── Difficulty Badges ── */
+.badge-easy   { background: rgba(16,185,129,0.12); color: #10B981; border: 1px solid rgba(16,185,129,0.25); }
+.badge-medium { background: rgba(245,158,11,0.12); color: #F59E0B; border: 1px solid rgba(245,158,11,0.25); }
+.badge-hard   { background: rgba(239,68,68,0.12);  color: #EF4444; border: 1px solid rgba(239,68,68,0.25);  }
+
+/* ── Tab underline ── */
+.tab-active {
+  position: relative;
+  color: var(--text) !important;
+}
+.tab-active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--primary), var(--secondary));
+  border-radius: 2px 2px 0 0;
+}
+
+/* ── Btn Glow ── */
+.btn-primary {
+  background: linear-gradient(135deg, var(--primary), #059669);
+  color: #000;
+  font-weight: 700;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.btn-primary:hover {
+  transform: translateY(-1px) scale(1.02);
+  box-shadow: 0 6px 24px rgba(16,185,129,0.4);
+}
+.btn-primary:active { transform: scale(0.97); }
+
+.btn-ghost {
+  background: rgba(240,244,255,0.04);
+  border: 1px solid var(--border);
+  color: var(--text);
+  transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.btn-ghost:hover {
+  background: rgba(240,244,255,0.08);
+  border-color: var(--border-hov);
+  box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+}

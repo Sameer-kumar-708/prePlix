@@ -17,7 +17,7 @@ app.use(
     origin: "http://localhost:5173",
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE"],
-  })
+  }),
 );
 
 app.use(cookieParser());
@@ -29,10 +29,32 @@ app.use("/submittion", submitRouter);
 app.use("/ai", aiRouter);
 app.use("/video", videoRouter);
 
+// const dbConnect = async () => {
+//   try {
+//     await redisClient.connect();
+//     console.log("Redis connected");
+
+//     await mongoose.connect(process.env.URL);
+//     console.log("DB connected");
+
+//     app.listen(process.env.PORT, () => {
+//       console.log(`Server started on http://localhost:${process.env.PORT}`);
+//     });
+//   } catch (err) {
+//     console.error("Error connecting to database:", err);
+//   }
+// };
+// dbConnect();
+
 const dbConnect = async () => {
   try {
-    await redisClient.connect();
-    console.log("Redis connected");
+    try {
+      await redisClient.set("test", "hello");
+      const value = await redisClient.get("test");
+      console.log("Redis connected:", value);
+    } catch (redisErr) {
+      console.warn("Redis unavailable, continuing without cache:", redisErr.message);
+    }
 
     await mongoose.connect(process.env.URL);
     console.log("DB connected");
@@ -44,4 +66,5 @@ const dbConnect = async () => {
     console.error("Error connecting to database:", err);
   }
 };
+
 dbConnect();

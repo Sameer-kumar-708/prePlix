@@ -33,9 +33,13 @@ const adminMiddleware = async (req, res, next) => {
       return res.status(404).send("User does not exist");
     }
 
-    const isBlocked = await redisClient.exists(`token:${token}`);
-    if (isBlocked === 1) {
-      return res.status(401).send("Invalid token");
+    try {
+      const isBlocked = await redisClient.exists(`token:${token}`);
+      if (isBlocked === 1) {
+        return res.status(401).send("Invalid token");
+      }
+    } catch (redisErr) {
+      console.warn("Redis unavailable in adminMiddleware, continuing:", redisErr.message);
     }
 
     req.user = user;

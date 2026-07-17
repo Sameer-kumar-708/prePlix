@@ -8,6 +8,12 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 require("dotenv").config();
 
+const cookieOptions = {
+  maxAge: 60 * 60 * 1000,
+  httpOnly: true,
+  sameSite: "lax",
+};
+
 //resister
 
 const register = async (req, res) => {
@@ -39,7 +45,7 @@ const register = async (req, res) => {
     };
 
     // Set cookie
-    res.cookie("token", token, { maxAge: 60 * 60 * 1000 });
+    res.cookie("token", token, cookieOptions);
 
     // Send response
     res.status(201).json({
@@ -47,7 +53,7 @@ const register = async (req, res) => {
       message: "Register successful.",
     });
   } catch (err) {
-    res.status(400).send(`Error occurred: ${err.message}`);
+    res.status(400).json({ message: err.message });
   }
 };
 
@@ -91,7 +97,7 @@ const login = async (req, res) => {
     );
 
     // Set token as cookie
-    res.cookie("token", token, { maxAge: 60 * 60 * 1000 });
+    res.cookie("token", token, cookieOptions);
 
     // Send response
     res.status(200).json({
@@ -99,7 +105,7 @@ const login = async (req, res) => {
       message: "Login successful.",
     });
   } catch (err) {
-    res.status(400).send(`Error occurred: ${err.message}`);
+    res.status(400).json({ message: err.message });
   }
 };
 
@@ -110,13 +116,16 @@ const logout = async (req, res) => {
     const { token } = req.cookies;
     const payload = jwt.decode(token);
 
-    await redisClient.set(`token:${token}`, "Blocked");
-    await redisClient.expireAt(`token:${token}`, payload.exp);
+    try {
+      await redisClient.set(`token:${token}`, "Blocked");
+      await redisClient.expireAt(`token:${token}`, payload.exp);
+    } catch (redisErr) {
+      console.warn("Redis unavailable during logout, proceeding with cookie clearing:", redisErr.message);
+    }
 
-    res.cookie("token", null, new Date(Date.now()));
+    res.clearCookie("token", cookieOptions);
 
     res.send("logout Succesfully");
-    ``;
   } catch (err) {
     return res.status(400).send(`Error occurred: ${err.message}`);
   }
@@ -147,7 +156,7 @@ const adminResister = async (req, res) => {
       process.env.RANDOM_JWT,
       { expiresIn: 3600 }
     );
-    res.cookie("token", token, { maxAge: 60 * 60 * 1000 });
+    res.cookie("token", token, cookieOptions);
 
     res.status(201).send("User registered successfully");
   } catch (err) {
