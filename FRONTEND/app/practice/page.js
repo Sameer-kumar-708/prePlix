@@ -37,6 +37,29 @@ export default function PracticePage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sortBy, setSortBy] = useState("default");
 
+  const [solveLaterIds, setSolveLaterIds] = useState([]);
+  const [filterSolveLater, setFilterSolveLater] = useState(false);
+  const [filterClassProblems, setFilterClassProblems] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("solveLaterIds");
+    if (saved) {
+      try {
+        setSolveLaterIds(JSON.parse(saved));
+      } catch (e) {
+        console.error(e);
+      }
+    }
+  }, []);
+
+  const toggleSolveLater = (id) => {
+    const updated = solveLaterIds.includes(id)
+      ? solveLaterIds.filter((item) => item !== id)
+      : [...solveLaterIds, id];
+    setSolveLaterIds(updated);
+    localStorage.setItem("solveLaterIds", JSON.stringify(updated));
+  };
+
   // Navbar scrolled state
   const [scrolled, setScrolled] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -97,8 +120,10 @@ export default function PracticePage() {
       statusFilter === "all" ||
       (statusFilter === "solved" && isSolved) ||
       (statusFilter === "unsolved" && !isSolved);
+    const matchesSolveLater = !filterSolveLater || solveLaterIds.includes(p._id);
+    const matchesClassProblems = !filterClassProblems || p.difficulty.toLowerCase() !== "easy";
 
-    return matchesSearch && matchesDifficulty && matchesTag && matchesStatus;
+    return matchesSearch && matchesDifficulty && matchesTag && matchesStatus && matchesSolveLater && matchesClassProblems;
   });
 
   const sortedProblems = [...filteredProblems].sort((a, b) => {
@@ -371,19 +396,32 @@ export default function PracticePage() {
               {/* Action Buttons */}
               <div className="flex gap-2">
                 <button
+                  onClick={() => setFilterSolveLater(!filterSolveLater)}
                   className="px-4 py-3 rounded-xl border text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 hover:bg-white/5"
-                  style={{ borderColor: "rgba(248,250,252,0.08)" }}
+                  style={{
+                    borderColor: filterSolveLater ? C.secondary : "rgba(248,250,252,0.08)",
+                    background: filterSolveLater ? `${C.secondary}20` : "transparent"
+                  }}
                 >
-                  <Bookmark className="w-4 h-4 text-cyan-400" /> Solve Later
+                  <Bookmark className={`w-4 h-4 ${filterSolveLater ? "text-[#06B6D4] fill-[#06B6D4]" : "text-cyan-400"}`} /> Solve Later
                 </button>
-                <button
+                <a
+                  href="https://neetcode.io/roadmap"
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="px-4 py-3 rounded-xl border text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 hover:bg-white/5"
                   style={{ borderColor: "rgba(248,250,252,0.08)" }}
                 >
                   <BookOpen className="w-4 h-4 text-violet-400" /> DSA Sheet
-                </button>
+                </a>
                 <button
-                  className="px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 bg-emerald-500 text-black hover:scale-105"
+                  onClick={() => setFilterClassProblems(!filterClassProblems)}
+                  className="px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 hover:scale-105 border"
+                  style={{
+                    backgroundColor: filterClassProblems ? `${C.primary}20` : C.primary,
+                    color: filterClassProblems ? C.primary : "#000000",
+                    borderColor: C.primary
+                  }}
                 >
                   🎓 Class Problems
                 </button>
@@ -444,8 +482,17 @@ export default function PracticePage() {
                             </span>
                           </td>
                           <td className="py-4 px-6 text-right">
-                            <button className="text-gray-500 hover:text-cyan-400 transition-colors">
-                              <Flag className="w-4 h-4 ml-auto" />
+                            <button
+                              onClick={() => toggleSolveLater(p._id)}
+                              className="text-gray-500 hover:text-cyan-400 transition-colors"
+                            >
+                              <Flag
+                                className={`w-4 h-4 ml-auto ${
+                                  solveLaterIds.includes(p._id)
+                                    ? "text-cyan-400 fill-cyan-400"
+                                    : "text-gray-500"
+                                }`}
+                              />
                             </button>
                           </td>
                         </tr>

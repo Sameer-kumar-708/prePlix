@@ -61,8 +61,7 @@ export default function AdminUpload() {
         upload_url,
       } = signatureResponse.data;
 
-      // Debug Logs
-      console.log("Cloudinary Upload URL:", upload_url);
+
 
       // Step 2: Create FormData for Cloudinary upload
       const formData = new FormData();

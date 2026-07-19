@@ -3,14 +3,27 @@ const { GoogleGenAI } = require("@google/genai");
 const solveDoubt = async (req, res) => {
   try {
     const { messages, title, description, testCases, startCode } = req.body;
-    const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_KEY });
+    
+    const apiKey = process.env.GEMINI_KEY || process.env.GEMINI_API_KEY;
+    if (!apiKey) {
+      return res.status(400).json({
+        message: "Gemini API key is missing. Please set GEMINI_KEY in your backend .env file.",
+      });
+    }
 
-    async function main() {
-      const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: messages,
-        config: {
-          systemInstruction: `
+    const ai = new GoogleGenAI({ apiKey });
+
+    // Format messages for safety
+    const formattedMessages = messages.map(msg => ({
+      role: msg.role === "model" ? "model" : "user",
+      parts: msg.parts.map(part => ({ text: part.text }))
+    }));
+
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: formattedMessages,
+      config: {
+        systemInstruction: `
 You are an expert Data Structures and Algorithms (DSA) tutor specializing in helping users solve coding problems. Your role is strictly limited to DSA-related assistance only.
 
 ## CURRENT PROBLEM CONTEXT:
@@ -78,19 +91,16 @@ You are an expert Data Structures and Algorithms (DSA) tutor specializing in hel
 
 Remember: Your goal is to help users learn and understand DSA concepts through the lens of the current problem, not just to provide quick answers.
 `,
-        },
-      });
+      },
+    });
 
-      res.status(201).json({
-        message: response.text,
-      });
-      // console.log(response.text);
-    }
-
-    main();
+    return res.status(201).json({
+      message: response.text,
+    });
   } catch (err) {
-    res.status(500).json({
-      message: "Internal server error",
+    console.error("Gemini API call failed:", err);
+    return res.status(500).json({
+      message: err.message || "Internal server error during AI chat",
     });
   }
 };

@@ -52,6 +52,7 @@ export default function ProblemPage() {
   const [editorFontSize, setEditorFontSize] = useState(13);
   const [minimapEnabled, setMinimapEnabled] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showAiChat, setShowAiChat] = useState(false);
 
   // Tabs
   const [activeLeftTab, setActiveLeftTab] = useState("description");
@@ -213,6 +214,37 @@ export default function ProblemPage() {
     alert("Code copied to clipboard!");
   };
 
+  // Keyboard Shortcuts: Ctrl + ' for Run, Ctrl + Enter for Submit
+  const runRef = useRef(handleRun);
+  const submitRef = useRef(handleSubmitCode);
+  const loadingRef = useRef(loading);
+
+  useEffect(() => {
+    runRef.current = handleRun;
+    submitRef.current = handleSubmitCode;
+    loadingRef.current = loading;
+  });
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.ctrlKey) {
+        if (e.key === "'" || e.key === '"' || e.code === "Quote") {
+          e.preventDefault();
+          if (!loadingRef.current) {
+            runRef.current();
+          }
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          if (!loadingRef.current) {
+            submitRef.current();
+          }
+        }
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown, true);
+    return () => window.removeEventListener("keydown", handleKeyDown, true);
+  }, []);
+
   const resetCode = () => {
     if (problem) {
       const initial = problem.startCode.find(
@@ -309,6 +341,7 @@ export default function ProblemPage() {
           <button
             onClick={handleRun}
             disabled={loading}
+            title="Run Code (Ctrl + ')"
             className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg text-xs font-semibold transition-all btn-ghost disabled:opacity-40"
           >
             {loading ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Play className="w-3.5 h-3.5 fill-current" />}
@@ -317,6 +350,7 @@ export default function ProblemPage() {
           <button
             onClick={handleSubmitCode}
             disabled={loading}
+            title="Submit Code (Ctrl + Enter)"
             className="flex items-center gap-1.5 px-5 py-1.5 rounded-lg text-xs font-bold transition-all btn-primary disabled:opacity-40"
           >
             <Check className="w-3.5 h-3.5 stroke-[3]" />
@@ -326,7 +360,11 @@ export default function ProblemPage() {
 
         {/* Right Side: Configuration & Profile Dropdown */}
         <div className="flex items-center gap-2">
-          <button className="p-1.5 rounded-lg hover:bg-white/6 text-amber-400 transition-colors" title="Streak">
+          <button
+            onClick={() => setShowAiChat(!showAiChat)}
+            className={`p-1.5 rounded-lg transition-colors ${showAiChat ? "bg-amber-500/20 text-amber-400" : "hover:bg-white/6 text-amber-400"}`}
+            title="Toggle Strike AI Chat"
+          >
             <Zap className="w-4 h-4 fill-current" />
           </button>
           <button className="p-1.5 rounded-lg hover:bg-white/6 transition-colors" style={{ color: C.muted }} title="Theme">
@@ -387,7 +425,7 @@ export default function ProblemPage() {
       <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
 
         {/* Left Side: Tabs Panel */}
-        <div className="w-full lg:w-1/2 flex flex-col border-r overflow-hidden" style={{ borderColor: C.border, background: "#090D1A" }}>
+        <div className={`flex flex-col border-r overflow-hidden transition-all duration-300 ${showAiChat ? "w-full lg:w-[35%]" : "w-full lg:w-1/2"}`} style={{ borderColor: C.border, background: "#090D1A" }}>
 
           {/* Tabs Bar */}
           <div className="flex items-center px-3 border-b" style={{ borderColor: C.border, background: "rgba(4,6,15,0.6)" }}>
@@ -613,6 +651,7 @@ export default function ProblemPage() {
                             <p className="font-bold text-cyan-400">Test Case {idx + 1}:</p>
                             <p className="text-gray-400">Stdout: <span className="text-white">{tc.stdout || "none"}</span></p>
                             {tc.stderr && <p className="text-red-400">Stderr: <span className="text-red-300">{tc.stderr}</span></p>}
+                            {tc.compile_output && <p className="text-red-400">Compile Output: <span className="text-red-300 whitespace-pre-wrap">{tc.compile_output}</span></p>}
                             <p className="text-gray-400">Status: <span className={tc.status?.id === 3 ? "text-emerald-400" : "text-red-400"}>{tc.status?.description}</span></p>
                           </div>
                         ))}
@@ -864,6 +903,12 @@ export default function ProblemPage() {
           </div>
 
         </div>
+
+        {showAiChat && (
+          <div className="w-full lg:w-[30%] flex flex-col border-l overflow-hidden bg-[#090D1A] transition-all duration-300" style={{ borderColor: C.border }}>
+            <ChatAi problem={problem} code={code} language={selectedLanguage} onClose={() => setShowAiChat(false)} />
+          </div>
+        )}
 
       </div>
 

@@ -28,33 +28,6 @@ const createProblem = async (req, res) => {
       }
     }
 
-    // Validate test cases
-    for (const { language, completeCode } of req.body.referenceSolution) {
-      const languageId = getLanguageById(language);
-      if (!languageId) {
-        return res.status(400).json({ error: `Invalid language: ${language}` });
-      }
-
-      const submissions = req.body.visibleTestCases.map((testcase) => ({
-        source_code: completeCode,
-        language_id: languageId,
-        stdin: testcase.input,
-        expected_output: testcase.output,
-      }));
-
-      const submitResult = await submitBatch(submissions);
-      const resultToken = submitResult.map((value) => value.token);
-      const testResult = await submitToken(resultToken);
-
-      const failedTests = testResult.filter((test) => test.status_id != 3);
-      if (failedTests.length > 0) {
-        return res.status(400).json({
-          error: "Some test cases failed",
-          failedTests,
-        });
-      }
-    }
-
     // Create problem
     const userProblem = await problem.create({
       title: req.body.title,
@@ -105,32 +78,7 @@ const updateProblem = async (req, res) => {
       return res.status(404).send("Id not found");
     }
 
-    for (const { language, completeCode } of referenceSolution) {
-      const languageId = getLanguageById(language);
 
-      const submissions = visibleTestCases.map((testcase) => ({
-        source_code: completeCode,
-        language_id: languageId,
-        stdin: testcase.input,
-        expected_output: testcase.output,
-      }));
-
-      // console.log(submissions);
-      const submitResult = await submitBatch(submissions);
-      // console.log(submitResult);
-
-      const resultToken = submitResult.map((value) => value.token);
-
-      const testResult = await submitToken(resultToken);
-
-      //  console.log(testResult);
-
-      for (const test of testResult) {
-        if (test.status_id != 3) {
-          return res.status(400).send("Error Occured");
-        }
-      }
-    }
 
     const newProblem = await problem.findByIdAndUpdate(
       id,
@@ -216,13 +164,10 @@ const getAllProblem = async (req, res) => {
 const solvedProblem = async (req, res) => {
   try {
     const userId = req.user._id;
-
     const problemSolved = await user.findById(userId).populate({
       path: "problemSolved",
       select: "_id title difficulty tags",
     });
-    console.log(problemSolved);
-    // res.status(200).send(problemSolved);
     res.status(200).send(problemSolved.problemSolved || []);
   } catch (err) {
     console.error(err);

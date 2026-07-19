@@ -15,7 +15,6 @@ const SubmissionHistory = ({ problemId }) => {
         const response = await axiosClient.get(
           `/problem/submitProblem/${problemId}`
         );
-        console.log(response.data);
         setSubmissions(response.data);
         setError(null);
       } catch (err) {

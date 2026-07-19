@@ -1,62 +1,79 @@
 const axios = require("axios");
 
 const getLanguageById = (lang)=>{
-
     const language = {
-        "c++":54,
-        "java":62,
-        "javascript":63
-    }
-    return language[lang.toLowerCase()];
+        "c++": 54,
+        "cpp": 54,
+        "java": 62,
+        "javascript": 63,
+        "js": 63,
+        "python": 71,
+        "py": 71
+    };
+    return language[lang.toLowerCase()] || 63; // Fallback to Javascript (Node.js) if not found
 }
 
+const getApiUrl = () => {
+  return process.env.JUDGE0_API_URL || "http://localhost:2358";
+};
+
+const encodeBase64 = (str) => {
+  if (str === null || str === undefined) return "";
+  return Buffer.from(String(str)).toString("base64");
+};
+
+const decodeBase64 = (b64Str) => {
+  if (!b64Str) return "";
+  return Buffer.from(b64Str, "base64").toString("utf-8");
+};
+
 const submitBatch = async (submissions) => {
+  const encodedSubmissions = submissions.map((sub) => ({
+    ...sub,
+    source_code: encodeBase64(sub.source_code),
+    stdin: encodeBase64(sub.stdin),
+    expected_output: encodeBase64(sub.expected_output),
+  }));
+
   const options = {
     method: "POST",
-    url: "https://judge0-ce.p.rapidapi.com/submissions/batch",
+    url: `${getApiUrl()}/submissions/batch`,
     params: {
-      base64_encoded: "false",
+      base64_encoded: "true",
     },
     headers: {
-      "x-rapidapi-key": "d3f8df1f82msh62067db56023f79p1dcb91jsna027e57532c4",
-      "x-rapidapi-host": "judge0-ce.p.rapidapi.com",
       "Content-Type": "application/json",
     },
     data: {
-      submissions,
+      submissions: encodedSubmissions,
     },
   };
 
-  async function fetchData() {
-    try {
-      const response = await axios.request(options);
-      return response.data;
-    } catch (error) {
-      console.error(error);
-    }
+  try {
+    const response = await axios.request(options);
+    return response.data;
+  } catch (error) {
+    console.error("Error submitting batch to Judge0:", error.message || (error.response && error.response.data) || error);
+    throw new Error("Failed to submit code execution request to local Judge0 service");
   }
-
-  return await fetchData();
 };
 
-const wating = async (timer) => {
-  setTimeout(() => {
-    return 1;
-  }, timer);
+const wating = (timer) => {
+  return new Promise((resolve) => setTimeout(resolve, timer));
 };
 
 const submitToken = async (resultToken) => {
+  if (!resultToken || resultToken.length === 0) {
+    return [];
+  }
+
   const options = {
     method: "GET",
-    url: "https://judge0-ce.p.rapidapi.com/submissions/batch",
+    url: `${getApiUrl()}/submissions/batch`,
     params: {
       tokens: resultToken.join(","),
-      base64_encoded: "false",
+      base64_encoded: "true",
       fields: "*",
-    },
-    headers: {
-      "x-rapidapi-key": "36c1d4c2d0mshdfee993b3fc8a82p1db14cjsn13cb85ac0a27",
-      "x-rapidapi-host": "judge0-ce.p.rapidapi.com",
     },
   };
 
@@ -65,21 +82,32 @@ const submitToken = async (resultToken) => {
       const response = await axios.request(options);
       return response.data;
     } catch (error) {
-      console.error(error);
+      console.error("Error fetching submission status from Judge0:", error.message || (error.response && error.response.data) || error);
+      return null;
     }
   }
 
   while (true) {
     const result = await fetchData();
 
-    const IsResultObtain = result.submissions.every((r) => r.status_id > 2);
-
-    if (IsResultObtain) {
-      return result.submissions;
+    if (result && result.submissions) {
+      const IsResultObtain = result.submissions.every((r) => r.status_id > 2);
+      if (IsResultObtain) {
+        // Decode all base64 fields before returning to controller
+        return result.submissions.map((r) => ({
+          ...r,
+          stdout: decodeBase64(r.stdout),
+          stderr: decodeBase64(r.stderr),
+          compile_output: decodeBase64(r.compile_output),
+          message: decodeBase64(r.message),
+        }));
+      }
     }
 
-  await wating(1000);
+    // Wait 1 second before polling again
+    await wating(1000);
   }
 };
 
 module.exports = { getLanguageById, submitBatch, submitToken };
+

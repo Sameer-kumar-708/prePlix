@@ -29,7 +29,31 @@ const problemSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
   difficulty: z.enum(["easy", "medium", "hard"]),
-  tags: z.enum(["array", "linkedList", "graph", "dp"]),
+  tags: z.enum([
+    "array",
+    "string",
+    "hashTable",
+    "linkedList",
+    "stack",
+    "queue",
+    "heap",
+    "tree",
+    "bst",
+    "graph",
+    "recursion",
+    "backtracking",
+    "sorting",
+    "searching",
+    "twoPointers",
+    "slidingWindow",
+    "dp",
+    "greedy",
+    "bitManipulation",
+    "trie",
+    "divideAndConquer",
+    "math",
+    "matrix"
+  ]),
   visibleTestCases: z
     .array(
       z.object({
@@ -105,7 +129,6 @@ export default function AdminPanel() {
   } = useFieldArray({ control, name: "hiddenTestCases" });
 
   const onSubmit = async (data) => {
-    console.log("Deploying coding challenge with following details:", data);
     try {
       setIsSubmitting(true);
       const res = await axiosClient.post("/problem/create", data);
@@ -228,9 +251,28 @@ export default function AdminPanel() {
                 >
                   <option value="" className="bg-[#0b0f19]">Select topic tag...</option>
                   <option value="array" className="bg-[#0b0f19]">Array</option>
+                  <option value="string" className="bg-[#0b0f19]">String</option>
+                  <option value="hashTable" className="bg-[#0b0f19]">Hash Table</option>
                   <option value="linkedList" className="bg-[#0b0f19]">Linked List</option>
+                  <option value="stack" className="bg-[#0b0f19]">Stack</option>
+                  <option value="queue" className="bg-[#0b0f19]">Queue</option>
+                  <option value="heap" className="bg-[#0b0f19]">Heap / Priority Queue</option>
+                  <option value="tree" className="bg-[#0b0f19]">Tree</option>
+                  <option value="bst" className="bg-[#0b0f19]">Binary Search Tree</option>
                   <option value="graph" className="bg-[#0b0f19]">Graph</option>
+                  <option value="recursion" className="bg-[#0b0f19]">Recursion</option>
+                  <option value="backtracking" className="bg-[#0b0f19]">Backtracking</option>
+                  <option value="sorting" className="bg-[#0b0f19]">Sorting</option>
+                  <option value="searching" className="bg-[#0b0f19]">Searching</option>
+                  <option value="twoPointers" className="bg-[#0b0f19]">Two Pointers</option>
+                  <option value="slidingWindow" className="bg-[#0b0f19]">Sliding Window</option>
                   <option value="dp" className="bg-[#0b0f19]">Dynamic Programming</option>
+                  <option value="greedy" className="bg-[#0b0f19]">Greedy</option>
+                  <option value="bitManipulation" className="bg-[#0b0f19]">Bit Manipulation</option>
+                  <option value="trie" className="bg-[#0b0f19]">Trie</option>
+                  <option value="divideAndConquer" className="bg-[#0b0f19]">Divide and Conquer</option>
+                  <option value="math" className="bg-[#0b0f19]">Math</option>
+                  <option value="matrix" className="bg-[#0b0f19]">Matrix</option>
                 </select>
                 {errors.tags && (
                   <span className="text-[10px] text-rose-400 flex items-center gap-1 font-bold">
