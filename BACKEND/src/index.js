@@ -14,7 +14,10 @@ const cors = require("cors");
 
 app.use(
   cors({
-    origin: "http://localhost:5173",
+    origin: [
+      "http://localhost:5173",
+      process.env.FRONTEND_URL, // your Vercel URL — set in Render env vars
+    ],
     credentials: true,
     methods: ["GET", "POST", "PUT", "DELETE"],
   }),
