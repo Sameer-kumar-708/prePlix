@@ -8,10 +8,12 @@ const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
 require("dotenv").config();
 
+const isProduction = process.env.NODE_ENV === "production";
 const cookieOptions = {
   maxAge: 60 * 60 * 1000,
   httpOnly: true,
-  sameSite: "lax",
+  sameSite: isProduction ? "none" : "lax",  // cross-origin cookies need "none"
+  secure: isProduction,                      // "none" requires secure:true
 };
 
 //resister
