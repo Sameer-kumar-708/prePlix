@@ -35,18 +35,19 @@ const submitBatch = async (submissions) => {
     expected_output: encodeBase64(sub.expected_output),
   }));
 
+  const isRapidApi = !!process.env.JUDGE0_API_KEY;
   const options = {
     method: "POST",
     url: `${getApiUrl()}/submissions/batch`,
-    params: {
-      base64_encoded: "true",
-    },
+    params: { base64_encoded: "true" },
     headers: {
       "Content-Type": "application/json",
+      ...(isRapidApi && {
+        "X-RapidAPI-Key": process.env.JUDGE0_API_KEY,
+        "X-RapidAPI-Host": "judge0-ce.p.rapidapi.com",
+      }),
     },
-    data: {
-      submissions: encodedSubmissions,
-    },
+    data: { submissions: encodedSubmissions },
   };
 
   try {
@@ -67,13 +68,16 @@ const submitToken = async (resultToken) => {
     return [];
   }
 
+  const isRapidApi = !!process.env.JUDGE0_API_KEY;
   const options = {
     method: "GET",
     url: `${getApiUrl()}/submissions/batch`,
-    params: {
-      tokens: resultToken.join(","),
-      base64_encoded: "true",
-      fields: "*",
+    params: { tokens: resultToken.join(","), base64_encoded: "true", fields: "*" },
+    headers: {
+      ...(isRapidApi && {
+        "X-RapidAPI-Key": process.env.JUDGE0_API_KEY,
+        "X-RapidAPI-Host": "judge0-ce.p.rapidapi.com",
+      }),
     },
   };
 
