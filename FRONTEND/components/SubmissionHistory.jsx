@@ -19,7 +19,7 @@ const SubmissionHistory = ({ problemId }) => {
         setError(null);
       } catch (err) {
         setError("Failed to fetch submission history");
-        console.error(err);
+        console.warn("Failed to fetch submission history:", err?.message || err);
       } finally {
         setLoading(false);
       }

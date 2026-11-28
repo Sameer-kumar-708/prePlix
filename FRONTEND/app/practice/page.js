@@ -31,6 +31,7 @@ export default function PracticePage() {
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const [problems, setProblems] = useState([]);
   const [solvedProblems, setSolvedProblems] = useState([]);
+  const [loadError, setLoadError] = useState(null);
   const [searchText, setSearchText] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [tagFilter, setTagFilter] = useState("all");
@@ -90,6 +91,7 @@ export default function PracticePage() {
   useEffect(() => {
     async function load() {
       try {
+        setLoadError(null);
         const { data: all } = await axiosClient.get("/problem/getAllProblem");
         setProblems(Array.isArray(all) ? all : []);
         if (user) {
@@ -99,7 +101,12 @@ export default function PracticePage() {
           setSolvedProblems(Array.isArray(solved) ? solved : []);
         }
       } catch (e) {
-        console.error(e);
+        console.warn("Failed to load problems:", e?.message || e);
+        setLoadError(
+          e?.message === "Network Error"
+            ? "Cannot connect to backend API (http://localhost:3000). Please make sure the backend server is running."
+            : e?.response?.data?.message || e?.message || "Failed to load problems."
+        );
       }
     }
     load();
@@ -262,6 +269,17 @@ export default function PracticePage() {
 
       {/* ─── Main Content Container ─── */}
       <main className="flex-1 w-full max-w-7xl mx-auto px-6 pt-32 pb-20">
+        {loadError && (
+          <div className="mb-6 p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 text-sm flex items-center justify-between gap-4">
+            <span>{loadError}</span>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-xs font-semibold text-red-200 transition-colors shrink-0"
+            >
+              Retry
+            </button>
+          </div>
+        )}
         <div className="flex flex-col lg:flex-row gap-8">
           
           {/* ─── Left Side (Main Panel) ─── */}

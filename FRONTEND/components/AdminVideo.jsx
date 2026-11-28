@@ -45,7 +45,7 @@ export default function AdminVideo() {
       setFiltered(data);
     } catch (err) {
       setError("Failed to fetch coding challenges database.");
-      console.error(err);
+      console.warn("Failed to fetch videos:", err?.message || err);
     } finally {
       setLoading(false);
     }
@@ -61,7 +61,7 @@ export default function AdminVideo() {
       setFiltered(updated);
     } catch (err) {
       setError("Failed to delete video solution.");
-      console.error(err);
+      console.warn("Failed to delete video:", err?.message || err);
     } finally {
       setDeletingId(null);
     }

@@ -67,7 +67,7 @@ export default function Admin() {
           hard
         });
       } catch (err) {
-        console.error("Failed to load problems:", err);
+        console.warn("Failed to load problems:", err?.message || err);
       } finally {
         setLoading(false);
       }

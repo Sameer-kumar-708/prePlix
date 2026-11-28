@@ -98,7 +98,7 @@ export default function AdminUpload() {
       setUploadedVideo(metadataResponse.data.videoSolution);
       reset();
     } catch (err) {
-      console.error("Upload error:", err);
+      console.warn("Upload error:", err?.message || err);
       setError("root", {
         type: "manual",
         message: err.response?.data?.message || "Upload failed. Cloudinary credentials or network issue.",

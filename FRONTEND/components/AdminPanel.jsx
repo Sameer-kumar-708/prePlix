@@ -135,7 +135,7 @@ export default function AdminPanel() {
       alert(res.data.message || "Problem created successfully!");
       router.push("/admin");
     } catch (err) {
-      console.error(err);
+      console.warn("Failed to create problem:", err?.message || err);
       alert(err.response?.data?.error || err.message);
     } finally {
       setIsSubmitting(false);

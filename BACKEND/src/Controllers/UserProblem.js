@@ -181,13 +181,11 @@ const submitProblem = async (req, res) => {
     const problemId = req.params.id;
 
     const ans = await submission.find({ userId, problemId });
-    if (ans.length == 0) {
-      res.status(200).send("No submition is present");
-    }
-
-    res.status(200).send(ans);
+    return res.status(200).send(ans);
   } catch (err) {
-    res.status(500).send("Server error occurred");
+    if (!res.headersSent) {
+      return res.status(500).send("Server error occurred");
+    }
   }
 };
 

@@ -68,7 +68,7 @@ function ChatAi({ problem, code, language, onClose }) {
         },
       ]);
     } catch (error) {
-      console.error("API Error:", error);
+      console.warn("AI API Error:", error?.message || error);
       const backendError = error.response?.data?.message || error.message || "Unknown error occurred";
       setMessages((prev) => [
         ...prev,

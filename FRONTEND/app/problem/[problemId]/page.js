@@ -41,6 +41,7 @@ export default function ProblemPage() {
 
   // States
   const [problem, setProblem] = useState(null);
+  const [loadError, setLoadError] = useState(null);
   const [selectedLanguage, setSelectedLanguage] = useState("javascript");
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
@@ -78,6 +79,7 @@ export default function ProblemPage() {
   useEffect(() => {
     const fetchProblem = async () => {
       setLoading(true);
+      setLoadError(null);
       try {
         const { data } = await axiosClient.get(
           `/problem/getProblemById/${problemId}`
@@ -90,7 +92,12 @@ export default function ProblemPage() {
         )?.initialCode || "";
         setCode(initial);
       } catch (err) {
-        console.error(err);
+        console.warn("Failed to load problem:", err?.message || err);
+        setLoadError(
+          err?.message === "Network Error"
+            ? "Cannot connect to backend API (http://localhost:3000). Please make sure the backend server is running."
+            : err?.response?.data?.message || err?.message || "Failed to load problem."
+        );
       } finally {
         setLoading(false);
       }
@@ -116,7 +123,7 @@ export default function ProblemPage() {
           setProblemsList(data);
         }
       } catch (err) {
-        console.error(err);
+        console.warn("Failed to load problem list:", err?.message || err);
       }
     };
     fetchAllProblems();
@@ -286,6 +293,32 @@ export default function ProblemPage() {
   };
 
   if (!problem) {
+    if (loadError) {
+      return (
+        <div className="flex flex-col items-center justify-center h-screen gap-4 px-6 text-center" style={{ background: C.bg, color: C.text }}>
+          <AlertTriangle className="w-10 h-10 text-red-400" />
+          <div>
+            <p className="text-base font-semibold text-red-300">Unable to Load Problem</p>
+            <p className="text-xs mt-1 max-w-md" style={{ color: C.muted }}>{loadError}</p>
+          </div>
+          <div className="flex items-center gap-3 mt-2">
+            <button
+              onClick={() => window.location.reload()}
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500/30 transition-colors"
+            >
+              Retry
+            </button>
+            <Link
+              href="/practice"
+              className="px-4 py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border transition-colors"
+              style={{ borderColor: C.border, color: C.text }}
+            >
+              Back to Practice
+            </Link>
+          </div>
+        </div>
+      );
+    }
     return (
       <div className="flex flex-col items-center justify-center h-screen gap-4" style={{ background: C.bg, color: C.text }}>
         <div className="relative">

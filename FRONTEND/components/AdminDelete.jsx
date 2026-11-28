@@ -45,7 +45,7 @@ export default function AdminDelete() {
       setFiltered(data);
     } catch (err) {
       setError("Failed to fetch database records.");
-      console.error(err);
+      console.warn("Failed to fetch problems:", err?.message || err);
     } finally {
       setLoading(false);
     }
@@ -63,7 +63,7 @@ export default function AdminDelete() {
       setFiltered(updated);
     } catch (err) {
       setError("Failed to delete challenge.");
-      console.error(err);
+      console.warn("Failed to delete problem:", err?.message || err);
     } finally {
       setDeletingId(null);
     }
