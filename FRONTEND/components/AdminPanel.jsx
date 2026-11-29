@@ -7,24 +7,23 @@ import { z } from "zod";
 import axiosClient from "@/utils/axiosClient";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import Navbar from "@/components/Navbar";
 import {
   PlusCircle,
   Trash2,
   List,
   Code2,
-  CheckCircle,
+  CheckCircle2,
   Eye,
   Key,
   ArrowLeft,
   AlertCircle,
   Terminal,
   FileText,
-  Sparkles,
   Layers,
-  Heading
+  Loader2,
 } from "lucide-react";
 
-// Zod schema (matching the original validation exactly)
 const problemSchema = z.object({
   title: z.string().min(1, "Title is required"),
   description: z.string().min(1, "Description is required"),
@@ -52,7 +51,7 @@ const problemSchema = z.object({
     "trie",
     "divideAndConquer",
     "math",
-    "matrix"
+    "matrix",
   ]),
   visibleTestCases: z
     .array(
@@ -91,7 +90,7 @@ const problemSchema = z.object({
 
 export default function AdminPanel() {
   const router = useRouter();
-  const [activeLangTab, setActiveLangTab] = useState(0); // 0: C++, 1: Java, 2: JS
+  const [activeLangTab, setActiveLangTab] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
@@ -145,218 +144,234 @@ export default function AdminPanel() {
   const languages = ["C++", "Java", "JavaScript"];
 
   return (
-    <div className="min-h-screen bg-[#050816] text-[#F8FAFC] py-10 px-4 md:px-8 relative overflow-hidden">
-      {/* Decorative Orbs */}
-      <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-emerald-600/5 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] left-[-15%] w-[600px] h-[600px] rounded-full bg-cyan-600/5 blur-[150px] pointer-events-none" />
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ backgroundColor: "var(--bg-base)", color: "var(--text-primary)" }}
+    >
+      <Navbar />
 
-      <div className="max-w-5xl mx-auto space-y-8">
-        
-        {/* Navigation & Header Banner */}
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 p-6 rounded-2xl border border-[rgba(240,244,255,0.06)] bg-slate-900/60 backdrop-blur-md">
-          <div className="space-y-1">
-            <Link 
-              href="/admin" 
-              className="inline-flex items-center gap-1 text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors mb-1 cursor-pointer"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Back to Control Panel
-            </Link>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent heading-font flex items-center gap-2">
-              <Sparkles className="w-6 h-6 text-emerald-400" /> Deploy New Challenge
-            </h1>
-            <p className="text-xs text-[rgba(240,244,255,0.45)]">
-              Specify requirements, write templates, and config test suites.
-            </p>
-          </div>
+      <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {/* Header */}
+        <header className="tuf-card p-6 space-y-2">
+          <Link
+            href="/admin"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+            style={{ color: "var(--accent-text)" }}
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to Control Panel
+          </Link>
+          <h1 className="text-2xl font-bold" style={{ color: "var(--text-primary)" }}>
+            Create New Problem
+          </h1>
+          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+            Define problem statement, test cases, starter templates, and reference solutions.
+          </p>
         </header>
 
-        {/* Form Container */}
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-8">
-          
-          {/* Section 1: Core Specs */}
-          <section className="p-6 rounded-3xl border border-[rgba(240,244,255,0.06)] bg-slate-950/60 backdrop-blur-md space-y-6">
-            <div className="border-b border-[rgba(240,244,255,0.05)] pb-3">
-              <h2 className="text-base font-extrabold uppercase tracking-wider text-cyan-400 flex items-center gap-2">
-                <FileText className="w-4.5 h-4.5" /> Core Specifications
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+          {/* Core Specs */}
+          <section className="tuf-card p-6 space-y-5">
+            <div className="border-b pb-3" style={{ borderColor: "var(--border)" }}>
+              <h2
+                className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2"
+                style={{ color: "var(--accent-text)" }}
+              >
+                <FileText className="w-4 h-4" /> Core Specifications
               </h2>
-              <p className="text-[11px] text-[rgba(240,244,255,0.4)] mt-0.5">Title, complexity levels, topic, and description.</p>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              
-              {/* Problem Title */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  Challenge Title
+                <label className="text-xs font-semibold block" style={{ color: "var(--text-primary)" }}>
+                  Problem Title
                 </label>
                 <input
                   {...register("title")}
                   placeholder="e.g. Reverse Linked List II"
-                  className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-xl px-4 py-3 text-xs font-semibold focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all text-slate-200 placeholder:text-slate-500"
+                  className="w-full px-3.5 py-2.5 text-xs tuf-input"
                 />
                 {errors.title && (
-                  <span className="text-[10px] text-rose-400 flex items-center gap-1 font-bold">
+                  <span className="text-[11px] flex items-center gap-1 font-medium" style={{ color: "var(--danger)" }}>
                     <AlertCircle className="w-3 h-3" /> {errors.title.message}
                   </span>
                 )}
               </div>
 
-              {/* Difficulty Dropdown */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300">
-                  Difficulty Tier
+                <label className="text-xs font-semibold block" style={{ color: "var(--text-primary)" }}>
+                  Difficulty
                 </label>
-                <select
-                  {...register("difficulty")}
-                  className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-xl px-4 py-3 text-xs font-semibold focus:outline-none focus:border-cyan-500/50 transition-all text-slate-200 cursor-pointer"
-                >
-                  <option value="" className="bg-[#0b0f19]">Select difficulty...</option>
-                  <option value="easy" className="bg-[#0b0f19]">Easy</option>
-                  <option value="medium" className="bg-[#0b0f19]">Medium</option>
-                  <option value="hard" className="bg-[#0b0f19]">Hard</option>
+                <select {...register("difficulty")} className="w-full px-3.5 py-2.5 text-xs tuf-input cursor-pointer">
+                  <option value="">Select difficulty...</option>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
                 </select>
                 {errors.difficulty && (
-                  <span className="text-[10px] text-rose-400 flex items-center gap-1 font-bold">
+                  <span className="text-[11px] flex items-center gap-1 font-medium" style={{ color: "var(--danger)" }}>
                     <AlertCircle className="w-3 h-3" /> {errors.difficulty.message}
                   </span>
                 )}
               </div>
 
-              {/* Description Markdown Editor Area */}
               <div className="space-y-1.5 md:col-span-2">
-                <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  Problem Description <List className="w-3.5 h-3.5 text-cyan-400" />
+                <label
+                  className="text-xs font-semibold flex items-center gap-1.5"
+                  style={{ color: "var(--text-primary)" }}
+                >
+                  <List className="w-3.5 h-3.5" style={{ color: "var(--accent-text)" }} />
+                  Problem Description
                 </label>
                 <textarea
                   {...register("description")}
                   rows={8}
-                  placeholder="Describe constraints, input parameters, and examples. Supports standard markup."
-                  className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-xl px-4 py-3 text-xs font-semibold focus:outline-none focus:border-cyan-500/50 focus:ring-1 focus:ring-cyan-500/20 transition-all text-slate-200 placeholder:text-slate-500 leading-relaxed font-sans"
+                  placeholder="Describe problem requirements, constraints, and examples..."
+                  className="w-full px-3.5 py-2.5 text-xs leading-relaxed tuf-input"
                 />
                 {errors.description && (
-                  <span className="text-[10px] text-rose-400 flex items-center gap-1 font-bold">
+                  <span className="text-[11px] flex items-center gap-1 font-medium" style={{ color: "var(--danger)" }}>
                     <AlertCircle className="w-3 h-3" /> {errors.description.message}
                   </span>
                 )}
               </div>
 
-              {/* Tag/Category Dropdown */}
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                  Algorithm Category <Layers className="w-3.5 h-3.5 text-violet-400" />
-                </label>
-                <select 
-                  {...register("tags")} 
-                  className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-xl px-4 py-3 text-xs font-semibold focus:outline-none focus:border-cyan-500/50 transition-all text-slate-200 cursor-pointer"
+                <label
+                  className="text-xs font-semibold flex items-center gap-1.5"
+                  style={{ color: "var(--text-primary)" }}
                 >
-                  <option value="" className="bg-[#0b0f19]">Select topic tag...</option>
-                  <option value="array" className="bg-[#0b0f19]">Array</option>
-                  <option value="string" className="bg-[#0b0f19]">String</option>
-                  <option value="hashTable" className="bg-[#0b0f19]">Hash Table</option>
-                  <option value="linkedList" className="bg-[#0b0f19]">Linked List</option>
-                  <option value="stack" className="bg-[#0b0f19]">Stack</option>
-                  <option value="queue" className="bg-[#0b0f19]">Queue</option>
-                  <option value="heap" className="bg-[#0b0f19]">Heap / Priority Queue</option>
-                  <option value="tree" className="bg-[#0b0f19]">Tree</option>
-                  <option value="bst" className="bg-[#0b0f19]">Binary Search Tree</option>
-                  <option value="graph" className="bg-[#0b0f19]">Graph</option>
-                  <option value="recursion" className="bg-[#0b0f19]">Recursion</option>
-                  <option value="backtracking" className="bg-[#0b0f19]">Backtracking</option>
-                  <option value="sorting" className="bg-[#0b0f19]">Sorting</option>
-                  <option value="searching" className="bg-[#0b0f19]">Searching</option>
-                  <option value="twoPointers" className="bg-[#0b0f19]">Two Pointers</option>
-                  <option value="slidingWindow" className="bg-[#0b0f19]">Sliding Window</option>
-                  <option value="dp" className="bg-[#0b0f19]">Dynamic Programming</option>
-                  <option value="greedy" className="bg-[#0b0f19]">Greedy</option>
-                  <option value="bitManipulation" className="bg-[#0b0f19]">Bit Manipulation</option>
-                  <option value="trie" className="bg-[#0b0f19]">Trie</option>
-                  <option value="divideAndConquer" className="bg-[#0b0f19]">Divide and Conquer</option>
-                  <option value="math" className="bg-[#0b0f19]">Math</option>
-                  <option value="matrix" className="bg-[#0b0f19]">Matrix</option>
+                  <Layers className="w-3.5 h-3.5" style={{ color: "var(--accent-text)" }} />
+                  Topic Tag
+                </label>
+                <select {...register("tags")} className="w-full px-3.5 py-2.5 text-xs tuf-input cursor-pointer">
+                  <option value="">Select topic tag...</option>
+                  <option value="array">Array</option>
+                  <option value="string">String</option>
+                  <option value="hashTable">Hash Table</option>
+                  <option value="linkedList">Linked List</option>
+                  <option value="stack">Stack</option>
+                  <option value="queue">Queue</option>
+                  <option value="heap">Heap / Priority Queue</option>
+                  <option value="tree">Tree</option>
+                  <option value="bst">Binary Search Tree</option>
+                  <option value="graph">Graph</option>
+                  <option value="recursion">Recursion</option>
+                  <option value="backtracking">Backtracking</option>
+                  <option value="sorting">Sorting</option>
+                  <option value="searching">Searching</option>
+                  <option value="twoPointers">Two Pointers</option>
+                  <option value="slidingWindow">Sliding Window</option>
+                  <option value="dp">Dynamic Programming</option>
+                  <option value="greedy">Greedy</option>
+                  <option value="bitManipulation">Bit Manipulation</option>
+                  <option value="trie">Trie</option>
+                  <option value="divideAndConquer">Divide and Conquer</option>
+                  <option value="math">Math</option>
+                  <option value="matrix">Matrix</option>
                 </select>
                 {errors.tags && (
-                  <span className="text-[10px] text-rose-400 flex items-center gap-1 font-bold">
+                  <span className="text-[11px] flex items-center gap-1 font-medium" style={{ color: "var(--danger)" }}>
                     <AlertCircle className="w-3 h-3" /> {errors.tags.message}
                   </span>
                 )}
               </div>
-
             </div>
           </section>
 
-          {/* Section 2: Visible Test Cases */}
-          <section className="p-6 rounded-3xl border border-[rgba(240,244,255,0.06)] bg-slate-950/60 backdrop-blur-md space-y-6">
-            <div className="flex justify-between items-center border-b border-[rgba(240,244,255,0.05)] pb-3">
+          {/* Visible Test Cases */}
+          <section className="tuf-card p-6 space-y-5">
+            <div className="flex justify-between items-center border-b pb-3" style={{ borderColor: "var(--border)" }}>
               <div>
-                <h2 className="text-base font-extrabold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
-                  <Eye className="w-4.5 h-4.5" /> Visible Test Cases
+                <h2
+                  className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2"
+                  style={{ color: "var(--success)" }}
+                >
+                  <Eye className="w-4 h-4" /> Visible Test Cases
                 </h2>
-                <p className="text-[11px] text-[rgba(240,244,255,0.4)] mt-0.5">These examples will be shown in the description tab.</p>
+                <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  Shown to users in the Description and Test Cases panel.
+                </p>
               </div>
               <button
                 type="button"
-                className="px-3.5 py-1.5 text-xs font-bold rounded-lg border border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 text-xs btn-ghost flex items-center gap-1.5 cursor-pointer"
                 onClick={() => addVisible({ input: "", output: "", explanation: "" })}
               >
-                <PlusCircle className="w-3.5 h-3.5" /> Add Case
+                <PlusCircle className="w-3.5 h-3.5" style={{ color: "var(--success)" }} /> Add Case
               </button>
             </div>
 
-            <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               {visible.map((field, idx) => (
                 <div
                   key={field.id}
-                  className="p-5 rounded-2xl border border-[rgba(240,244,255,0.04)] bg-slate-900/20 hover:border-emerald-500/20 transition-all relative space-y-4"
+                  className="p-4 rounded-xl border space-y-3"
+                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border)" }}
                 >
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-mono font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded">Case #{idx + 1}</span>
+                    <span className="text-xs font-mono font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      Case #{idx + 1}
+                    </span>
                     {visible.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeVisible(idx)}
-                        className="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-500/10 transition-all cursor-pointer"
-                        title="Remove Test Case"
+                        className="p-1 rounded cursor-pointer"
+                        style={{ color: "var(--danger)" }}
+                        title="Remove case"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
 
-                  <div className="space-y-3">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-400">Input Data</label>
+                  <div className="space-y-2.5">
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1" style={{ color: "var(--text-muted)" }}>
+                        Input
+                      </label>
                       <input
                         {...register(`visibleTestCases.${idx}.input`)}
                         placeholder="e.g. nums = [2,7,11,15], target = 9"
-                        className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-500/50 transition-colors text-slate-200"
+                        className="w-full px-3 py-2 text-xs font-mono tuf-input"
                       />
                       {errors.visibleTestCases?.[idx]?.input && (
-                        <span className="text-[10px] text-rose-400 font-bold">{errors.visibleTestCases[idx].input.message}</span>
+                        <span className="text-[11px] font-medium" style={{ color: "var(--danger)" }}>
+                          {errors.visibleTestCases[idx].input.message}
+                        </span>
                       )}
                     </div>
 
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-400">Expected Output</label>
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1" style={{ color: "var(--text-muted)" }}>
+                        Expected Output
+                      </label>
                       <input
                         {...register(`visibleTestCases.${idx}.output`)}
                         placeholder="e.g. [0,1]"
-                        className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-500/50 transition-colors text-slate-200"
+                        className="w-full px-3 py-2 text-xs font-mono tuf-input"
                       />
                       {errors.visibleTestCases?.[idx]?.output && (
-                        <span className="text-[10px] text-rose-400 font-bold">{errors.visibleTestCases[idx].output.message}</span>
+                        <span className="text-[11px] font-medium" style={{ color: "var(--danger)" }}>
+                          {errors.visibleTestCases[idx].output.message}
+                        </span>
                       )}
                     </div>
 
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-400">Explanation</label>
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1" style={{ color: "var(--text-muted)" }}>
+                        Explanation
+                      </label>
                       <textarea
                         {...register(`visibleTestCases.${idx}.explanation`)}
                         rows={2}
-                        placeholder="Why is this the expected output?"
-                        className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-emerald-500/50 transition-colors text-slate-200"
+                        placeholder="Brief explanation of the output"
+                        className="w-full px-3 py-2 text-xs tuf-input"
                       />
                       {errors.visibleTestCases?.[idx]?.explanation && (
-                        <span className="text-[10px] text-rose-400 font-bold">{errors.visibleTestCases[idx].explanation.message}</span>
+                        <span className="text-[11px] font-medium" style={{ color: "var(--danger)" }}>
+                          {errors.visibleTestCases[idx].explanation.message}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -365,66 +380,81 @@ export default function AdminPanel() {
             </div>
           </section>
 
-          {/* Section 3: Hidden Test Cases */}
-          <section className="p-6 rounded-3xl border border-[rgba(240,244,255,0.06)] bg-slate-950/60 backdrop-blur-md space-y-6">
-            <div className="flex justify-between items-center border-b border-[rgba(240,244,255,0.05)] pb-3">
+          {/* Hidden Test Cases */}
+          <section className="tuf-card p-6 space-y-5">
+            <div className="flex justify-between items-center border-b pb-3" style={{ borderColor: "var(--border)" }}>
               <div>
-                <h2 className="text-base font-extrabold uppercase tracking-wider text-rose-400 flex items-center gap-2">
-                  <Key className="w-4.5 h-4.5" /> Hidden Test Cases
+                <h2
+                  className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2"
+                  style={{ color: "var(--warning)" }}
+                >
+                  <Key className="w-4 h-4" /> Hidden Test Cases
                 </h2>
-                <p className="text-[11px] text-[rgba(240,244,255,0.4)] mt-0.5">Used during submissions verification. Not visible to users.</p>
+                <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  Evaluated during final submission. Hidden from users.
+                </p>
               </div>
               <button
                 type="button"
-                className="px-3.5 py-1.5 text-xs font-bold rounded-lg border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 transition-all flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-1.5 text-xs btn-ghost flex items-center gap-1.5 cursor-pointer"
                 onClick={() => addHidden({ input: "", output: "" })}
               >
-                <PlusCircle className="w-3.5 h-3.5" /> Add Case
+                <PlusCircle className="w-3.5 h-3.5" style={{ color: "var(--warning)" }} /> Add Case
               </button>
             </div>
 
-            <div className="grid gap-6 grid-cols-1 md:grid-cols-2">
+            <div className="grid gap-4 grid-cols-1 md:grid-cols-2">
               {hidden.map((field, idx) => (
                 <div
                   key={field.id}
-                  className="p-5 rounded-2xl border border-[rgba(240,244,255,0.04)] bg-slate-900/20 hover:border-rose-500/20 transition-all relative space-y-4"
+                  className="p-4 rounded-xl border space-y-3"
+                  style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border)" }}
                 >
                   <div className="flex justify-between items-center">
-                    <span className="text-xs font-mono font-bold text-slate-400 bg-white/5 px-2 py-0.5 rounded">Hidden Case #{idx + 1}</span>
+                    <span className="text-xs font-mono font-semibold" style={{ color: "var(--text-secondary)" }}>
+                      Hidden Case #{idx + 1}
+                    </span>
                     {hidden.length > 1 && (
                       <button
                         type="button"
                         onClick={() => removeHidden(idx)}
-                        className="text-rose-400 hover:text-rose-300 p-1.5 rounded-lg hover:bg-rose-500/10 transition-all cursor-pointer"
-                        title="Remove Test Case"
+                        className="p-1 rounded cursor-pointer"
+                        style={{ color: "var(--danger)" }}
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     )}
                   </div>
 
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-400">Input Data</label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1" style={{ color: "var(--text-muted)" }}>
+                        Input
+                      </label>
                       <input
                         {...register(`hiddenTestCases.${idx}.input`)}
                         placeholder="Input parameters..."
-                        className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-rose-500/50 transition-colors text-slate-200"
+                        className="w-full px-3 py-2 text-xs font-mono tuf-input"
                       />
                       {errors.hiddenTestCases?.[idx]?.input && (
-                        <span className="text-[10px] text-rose-400 font-bold">{errors.hiddenTestCases[idx].input.message}</span>
+                        <span className="text-[11px] font-medium" style={{ color: "var(--danger)" }}>
+                          {errors.hiddenTestCases[idx].input.message}
+                        </span>
                       )}
                     </div>
-
-                    <div className="space-y-1">
-                      <label className="text-[10px] font-bold text-slate-400">Expected Output</label>
+                    <div>
+                      <label className="text-[11px] font-medium block mb-1" style={{ color: "var(--text-muted)" }}>
+                        Expected Output
+                      </label>
                       <input
                         {...register(`hiddenTestCases.${idx}.output`)}
-                        placeholder="Expected return value..."
-                        className="w-full bg-slate-900/60 border border-[rgba(240,244,255,0.06)] rounded-lg px-3 py-2 text-xs font-semibold focus:outline-none focus:border-rose-500/50 transition-colors text-slate-200"
+                        placeholder="Expected output..."
+                        className="w-full px-3 py-2 text-xs font-mono tuf-input"
                       />
                       {errors.hiddenTestCases?.[idx]?.output && (
-                        <span className="text-[10px] text-rose-400 font-bold">{errors.hiddenTestCases[idx].output.message}</span>
+                        <span className="text-[11px] font-medium" style={{ color: "var(--danger)" }}>
+                          {errors.hiddenTestCases[idx].output.message}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -433,79 +463,90 @@ export default function AdminPanel() {
             </div>
           </section>
 
-          {/* Section 4: Editor Templates */}
-          <section className="p-6 rounded-3xl border border-[rgba(240,244,255,0.06)] bg-slate-950/60 backdrop-blur-md space-y-6">
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-b border-[rgba(240,244,255,0.05)] pb-3">
+          {/* Code Templates */}
+          <section className="tuf-card p-6 space-y-5">
+            <div
+              className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b pb-3"
+              style={{ borderColor: "var(--border)" }}
+            >
               <div>
-                <h2 className="text-base font-extrabold uppercase tracking-wider text-violet-400 flex items-center gap-2">
-                  <Code2 className="w-4.5 h-4.5" /> Compiler Code Templates
+                <h2
+                  className="text-sm font-semibold uppercase tracking-wider flex items-center gap-2"
+                  style={{ color: "var(--accent-text)" }}
+                >
+                  <Code2 className="w-4 h-4" /> Compiler Code Templates
                 </h2>
-                <p className="text-[11px] text-[rgba(240,244,255,0.4)] mt-0.5">Starter templates and reference validations for compilers.</p>
+                <p className="text-xs mt-0.5" style={{ color: "var(--text-muted)" }}>
+                  Starter code and reference solutions for each language.
+                </p>
               </div>
 
-              {/* Language Selection Tabs */}
-              <div className="flex border border-white/5 rounded-xl bg-slate-900/60 overflow-hidden p-1 gap-1">
-                {languages.map((lang, idx) => (
-                  <button
-                    key={lang}
-                    type="button"
-                    onClick={() => setActiveLangTab(idx)}
-                    className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                      activeLangTab === idx
-                        ? "bg-violet-600/20 text-violet-400 border border-violet-500/30"
-                        : "text-slate-400 hover:text-slate-200 hover:bg-white/5 border border-transparent"
-                    }`}
-                  >
-                    {lang}
-                  </button>
-                ))}
+              <div
+                className="flex border rounded-lg p-1 gap-1"
+                style={{ backgroundColor: "var(--bg-inset)", borderColor: "var(--border)" }}
+              >
+                {languages.map((lang, idx) => {
+                  const active = activeLangTab === idx;
+                  return (
+                    <button
+                      key={lang}
+                      type="button"
+                      onClick={() => setActiveLangTab(idx)}
+                      className="px-3 py-1.5 rounded-md text-xs font-semibold transition-colors cursor-pointer"
+                      style={{
+                        backgroundColor: active ? "var(--accent-soft)" : "transparent",
+                        color: active ? "var(--accent-text)" : "var(--text-secondary)",
+                      }}
+                    >
+                      {lang}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {/* Tab Panels (Only renders input matching active tab) */}
-            <div className="space-y-6">
+            <div>
               {[0, 1, 2].map((idx) => {
                 const language = languages[idx];
-                const isCurrent = activeLangTab === idx;
-                
-                if (!isCurrent) return null;
+                if (activeLangTab !== idx) return null;
 
                 return (
-                  <div key={idx} className="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-fadeIn">
-                    
-                    {/* Starter Code Template */}
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                          <Terminal className="w-3.5 h-3.5 text-cyan-400" /> Starter Code ({language})
-                        </label>
-                        <span className="text-[10px] text-[rgba(240,244,255,0.35)] font-semibold">User sees this at start</span>
-                      </div>
+                  <div key={idx} className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                    <div className="space-y-1.5">
+                      <label
+                        className="text-xs font-semibold flex items-center gap-1.5"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        <Terminal className="w-3.5 h-3.5" style={{ color: "var(--accent-text)" }} />
+                        Starter Code ({language})
+                      </label>
                       <textarea
                         {...register(`startCode.${idx}.initialCode`)}
                         rows={10}
                         placeholder={
-                          language === "C++" 
+                          language === "C++"
                             ? "class Solution {\npublic:\n    vector<int> twoSum(vector<int>& nums, int target) {\n        \n    }\n};"
                             : language === "Java"
                             ? "class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        \n    }\n}"
                             : "function twoSum(nums, target) {\n    \n}"
                         }
-                        className="w-full bg-[#030611] border border-[rgba(240,244,255,0.06)] rounded-xl px-4 py-3 text-xs font-mono focus:outline-none focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/20 transition-all text-[#10B981] placeholder:text-slate-600 leading-relaxed"
+                        className="w-full px-3.5 py-3 text-xs font-mono leading-relaxed tuf-input"
                       />
                       {errors.startCode?.[idx]?.initialCode && (
-                        <span className="text-[10px] text-rose-400 font-bold">{errors.startCode[idx].initialCode.message}</span>
+                        <span className="text-[11px] font-medium" style={{ color: "var(--danger)" }}>
+                          {errors.startCode[idx].initialCode.message}
+                        </span>
                       )}
                     </div>
 
-                    {/* Reference Solution */}
-                    <div className="space-y-2">
-                      <div className="flex justify-between items-center">
-                        <label className="text-xs font-bold text-slate-300 flex items-center gap-1.5">
-                          <CheckCircle className="w-3.5 h-3.5 text-emerald-400" /> Reference Solution ({language})
-                        </label>
-                        <span className="text-[10px] text-[rgba(240,244,255,0.35)] font-semibold">Complete working method</span>
-                      </div>
+                    <div className="space-y-1.5">
+                      <label
+                        className="text-xs font-semibold flex items-center gap-1.5"
+                        style={{ color: "var(--text-primary)" }}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "var(--success)" }} />
+                        Reference Solution ({language})
+                      </label>
                       <textarea
                         {...register(`referenceSolution.${idx}.completeCode`)}
                         rows={10}
@@ -516,42 +557,36 @@ export default function AdminPanel() {
                             ? "class Solution {\n    public int[] twoSum(int[] nums, int target) {\n        // reference code...\n    }\n}"
                             : "function twoSum(nums, target) {\n    // reference code...\n}"
                         }
-                        className="w-full bg-[#030611] border border-[rgba(240,244,255,0.06)] rounded-xl px-4 py-3 text-xs font-mono focus:outline-none focus:border-violet-500/50 focus:ring-1 focus:ring-violet-500/20 transition-all text-[#06B6D4] placeholder:text-slate-600 leading-relaxed"
+                        className="w-full px-3.5 py-3 text-xs font-mono leading-relaxed tuf-input"
                       />
                       {errors.referenceSolution?.[idx]?.completeCode && (
-                        <span className="text-[10px] text-rose-400 font-bold">{errors.referenceSolution[idx].completeCode.message}</span>
+                        <span className="text-[11px] font-medium" style={{ color: "var(--danger)" }}>
+                          {errors.referenceSolution[idx].completeCode.message}
+                        </span>
                       )}
                     </div>
-
                   </div>
                 );
               })}
             </div>
           </section>
 
-          {/* Form Action Submit Button */}
-          <div className="pt-4">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-[#04060F] text-sm font-extrabold flex justify-center items-center gap-2 cursor-pointer shadow-[0_0_30px_rgba(16,185,129,0.25)] hover:shadow-[0_0_40px_rgba(16,185,129,0.4)] transition-all hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-50"
-            >
-              {isSubmitting ? (
-                <>
-                  <svg className="animate-spin h-5 w-5 text-black" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                  </svg>
-                  <span>Registering Database Object...</span>
-                </>
-              ) : (
-                <>
-                  <CheckCircle className="w-5 h-5" /> Deploy Coding Challenge
-                </>
-              )}
-            </button>
-          </div>
-
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full py-3.5 text-sm btn-primary flex justify-center items-center gap-2 cursor-pointer"
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                Saving Problem...
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="w-4 h-4" /> Deploy Coding Challenge
+              </>
+            )}
+          </button>
         </form>
       </div>
     </div>

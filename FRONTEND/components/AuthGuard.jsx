@@ -4,6 +4,19 @@ import { useEffect } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { checkAuth } from "@/authSlice";
 import { useRouter, usePathname } from "next/navigation";
+import { Loader2 } from "lucide-react";
+
+function AuthLoader() {
+  return (
+    <div
+      className="min-h-screen flex flex-col items-center justify-center gap-3"
+      style={{ backgroundColor: "var(--bg-base)", color: "var(--text-secondary)" }}
+    >
+      <Loader2 className="w-7 h-7 animate-spin" style={{ color: "var(--accent)" }} />
+      <span className="text-xs font-medium">Loading PREPLIX...</span>
+    </div>
+  );
+}
 
 export default function AuthGuard({ children }) {
   const dispatch = useDispatch();
@@ -37,11 +50,7 @@ export default function AuthGuard({ children }) {
   }, [isAuthenticated, user, loading, pathname, router]);
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-base-200">
-        <span className="loading loading-spinner loading-lg"></span>
-      </div>
-    );
+    return <AuthLoader />;
   }
 
   const isAdminPath = pathname.startsWith("/admin");
@@ -50,27 +59,15 @@ export default function AuthGuard({ children }) {
   const isPublicProblemPath = pathname.startsWith("/problem/");
 
   if (!isAuthenticated && !isAuthPath && !isPublicProblemPath && !isLandingPage) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-base-200">
-        <span className="loading loading-spinner loading-lg"></span>
-      </div>
-    );
+    return <AuthLoader />;
   }
 
   if (isAuthenticated && isAuthPath) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-base-200">
-        <span className="loading loading-spinner loading-lg"></span>
-      </div>
-    );
+    return <AuthLoader />;
   }
 
   if (isAuthenticated && isAdminPath && user?.role !== "admin") {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-base-200">
-        <span className="loading loading-spinner loading-lg"></span>
-      </div>
-    );
+    return <AuthLoader />;
   }
 
   return <>{children}</>;

@@ -1,37 +1,35 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import axiosClient from "@/utils/axiosClient";
-import { logoutUser } from "@/authSlice";
-import { motion } from "framer-motion";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
+import DifficultyBadge from "@/components/DifficultyBadge";
 import {
-  User, LogOut, Search, Boxes, CheckCircle2, Bookmark,
-  ChevronLeft, ChevronRight, Code2, Flag, ArrowUpDown,
-  BookOpen, Star, Sparkles, Check, Github, Twitter, Linkedin,
+  Search,
+  CheckCircle2,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  BookOpen,
+  Layers,
+  Building2,
+  AlertTriangle,
+  RotateCcw,
+  Target,
+  Flame,
 } from "lucide-react";
 
-const C = {
-  bg: "#050816",
-  card: "#111827",
-  primary: "#10B981",
-  secondary: "#06B6D4",
-  accent: "#8B5CF6",
-  text: "#F8FAFC",
-};
-
-const fadeUp = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: "easeOut" } },
-};
-
 export default function PracticePage() {
-  const dispatch = useDispatch();
   const { user, isAuthenticated } = useSelector((state) => state.auth);
   const [problems, setProblems] = useState([]);
   const [solvedProblems, setSolvedProblems] = useState([]);
   const [loadError, setLoadError] = useState(null);
+  const [fetching, setFetching] = useState(true);
+
   const [searchText, setSearchText] = useState("");
   const [difficultyFilter, setDifficultyFilter] = useState("all");
   const [tagFilter, setTagFilter] = useState("all");
@@ -48,7 +46,7 @@ export default function PracticePage() {
       try {
         setSolveLaterIds(JSON.parse(saved));
       } catch (e) {
-        console.error(e);
+        console.warn("Failed to parse solveLaterIds:", e);
       }
     }
   }, []);
@@ -61,43 +59,15 @@ export default function PracticePage() {
     localStorage.setItem("solveLaterIds", JSON.stringify(updated));
   };
 
-  // Navbar scrolled state
-  const [scrolled, setScrolled] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", fn);
-    return () => window.removeEventListener("scroll", fn);
-  }, []);
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleLogout = () => {
-    dispatch(logoutUser());
-    setDropdownOpen(false);
-  };
-
-  // Fetch problems
   useEffect(() => {
     async function load() {
       try {
+        setFetching(true);
         setLoadError(null);
         const { data: all } = await axiosClient.get("/problem/getAllProblem");
         setProblems(Array.isArray(all) ? all : []);
         if (user) {
-          const { data: solved } = await axiosClient.get(
-            "/problem/solvedProblem"
-          );
+          const { data: solved } = await axiosClient.get("/problem/solvedProblem");
           setSolvedProblems(Array.isArray(solved) ? solved : []);
         }
       } catch (e) {
@@ -107,546 +77,666 @@ export default function PracticePage() {
             ? "Cannot connect to backend API (http://localhost:3000). Please make sure the backend server is running."
             : e?.response?.data?.message || e?.message || "Failed to load problems."
         );
+      } finally {
+        setFetching(false);
       }
     }
     load();
   }, [user]);
 
-  // Handle Tag click
   const handleTagClick = (tag) => {
     setTagFilter((prev) => (prev === tag ? "all" : tag));
   };
 
-  // Filter & Sort logic
+  const resetFilters = () => {
+    setSearchText("");
+    setDifficultyFilter("all");
+    setTagFilter("all");
+    setStatusFilter("all");
+    setSortBy("default");
+    setFilterSolveLater(false);
+    setFilterClassProblems(false);
+  };
+
   const filteredProblems = problems.filter((p) => {
     const isSolved = solvedProblems.some((sp) => sp._id === p._id);
-    const matchesSearch = p.title.toLowerCase().includes(searchText.toLowerCase());
-    const matchesDifficulty = difficultyFilter === "all" || p.difficulty.toLowerCase() === difficultyFilter.toLowerCase();
-    const matchesTag = tagFilter === "all" || p.tags.toLowerCase() === tagFilter.toLowerCase();
+    const matchesSearch = (p.title || "").toLowerCase().includes(searchText.toLowerCase());
+    const matchesDifficulty =
+      difficultyFilter === "all" ||
+      (p.difficulty || "").toLowerCase() === difficultyFilter.toLowerCase();
+    const matchesTag =
+      tagFilter === "all" || (p.tags || "").toLowerCase() === tagFilter.toLowerCase();
     const matchesStatus =
       statusFilter === "all" ||
       (statusFilter === "solved" && isSolved) ||
       (statusFilter === "unsolved" && !isSolved);
     const matchesSolveLater = !filterSolveLater || solveLaterIds.includes(p._id);
-    const matchesClassProblems = !filterClassProblems || p.difficulty.toLowerCase() !== "easy";
+    const matchesClassProblems =
+      !filterClassProblems || (p.difficulty || "").toLowerCase() !== "easy";
 
-    return matchesSearch && matchesDifficulty && matchesTag && matchesStatus && matchesSolveLater && matchesClassProblems;
+    return (
+      matchesSearch &&
+      matchesDifficulty &&
+      matchesTag &&
+      matchesStatus &&
+      matchesSolveLater &&
+      matchesClassProblems
+    );
   });
 
   const sortedProblems = [...filteredProblems].sort((a, b) => {
     if (sortBy === "difficulty") {
       const order = { easy: 1, medium: 2, hard: 3 };
-      return (order[a.difficulty.toLowerCase()] || 0) - (order[b.difficulty.toLowerCase()] || 0);
+      return (
+        (order[(a.difficulty || "").toLowerCase()] || 0) -
+        (order[(b.difficulty || "").toLowerCase()] || 0)
+      );
     }
-    return 0; // Default sorting by order from API
+    return 0;
   });
 
-  // Dummy calendar details
+  // Difficulty progress stats
+  const countByDiff = (list, diff) =>
+    list.filter((p) => (p.difficulty || "").toLowerCase() === diff).length;
+
+  const solvedIds = new Set(solvedProblems.map((sp) => sp._id));
+  const solvedInProblems = problems.filter((p) => solvedIds.has(p._id));
+
+  const diffStats = [
+    {
+      label: "Easy",
+      solved: countByDiff(solvedInProblems, "easy"),
+      total: countByDiff(problems, "easy"),
+      color: "var(--success)",
+    },
+    {
+      label: "Medium",
+      solved: countByDiff(solvedInProblems, "medium"),
+      total: countByDiff(problems, "medium"),
+      color: "var(--warning)",
+    },
+    {
+      label: "Hard",
+      solved: countByDiff(solvedInProblems, "hard"),
+      total: countByDiff(problems, "hard"),
+      color: "var(--danger)",
+    },
+  ];
+
+  const totalSolvedCount = solvedInProblems.length;
+  const totalProgressPct =
+    problems.length > 0 ? Math.round((totalSolvedCount / problems.length) * 100) : 0;
+
+  // Monthly activity grid
   const daysInMonth = 31;
   const contributionGrid = Array.from({ length: 35 }, (_, i) => {
     const level = i % 7 === 0 ? 0 : i % 5 === 0 ? 3 : i % 3 === 0 ? 1 : i % 2 === 0 ? 2 : 0;
-    return { day: i - 3, level }; // offset to start grid nicely
+    return { day: i - 3, level };
   });
 
-  const getDifficultyColor = (diff) => {
-    switch (diff.toLowerCase()) {
-      case "easy":
-        return "#10B981";
-      case "medium":
-        return "#F59E0B";
-      case "hard":
-        return "#EF4444";
-      default:
-        return C.text;
-    }
-  };
+  const hasActiveFilter =
+    searchText ||
+    difficultyFilter !== "all" ||
+    tagFilter !== "all" ||
+    statusFilter !== "all" ||
+    filterSolveLater ||
+    filterClassProblems;
 
   return (
-    <div className="min-h-screen flex flex-col font-sans" style={{ background: C.bg, color: C.text }}>
-      
-      {/* ─── Navbar ─── */}
-      <motion.nav
-        initial={{ y: -80, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.7, ease: "easeOut" }}
-        className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-4 px-4"
-      >
-        <div
-          className="flex items-center gap-6 px-6 py-3 rounded-full border transition-all duration-500 relative w-full max-w-5xl"
-          style={{
-            background: scrolled ? "rgba(5,8,22,0.95)" : "rgba(17,24,39,0.75)",
-            backdropFilter: "blur(16px)",
-            borderColor: scrolled ? "rgba(248,250,252,0.15)" : "rgba(248,250,252,0.08)",
-            boxShadow: scrolled ? "0 25px 50px rgba(0,0,0,0.5)" : "none",
-          }}
-        >
-          {/* Logo */}
-          <Link href="/" className="flex items-center gap-2 group mr-2">
-            <span className="text-lg font-bold tracking-widest uppercase transition-colors" style={{ color: C.text }}>
-              CODEX
-            </span>
-          </Link>
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ backgroundColor: "var(--bg-base)", color: "var(--text-primary)" }}
+    >
+      <Navbar />
 
-          {/* Nav Links */}
-          <div className="hidden md:flex items-center gap-1">
-            {[
-              { label: "Home", href: "/", active: false },
-              { label: "Practice", href: "/practice", active: true },
-            ].map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200"
-                style={{
-                  background: item.active ? "rgba(248,250,252,0.12)" : "transparent",
-                  color: item.active ? C.text : "rgba(248,250,252,0.5)",
-                }}
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        {/* ─── Top Sheet Banner ─── */}
+        <div className="tuf-card p-6 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2">
+              <span
+                className="text-xs font-semibold uppercase tracking-wider"
+                style={{ color: "var(--accent-text)" }}
               >
-                {item.label}
-              </Link>
-            ))}
+                DSA Practice Sheet
+              </span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--text-primary)" }}>
+              Interview Problem Tracker
+            </h1>
+            <p className="text-sm max-w-2xl" style={{ color: "var(--text-secondary)" }}>
+              Filter by topic, difficulty, or status and solve problems directly in the PREPLIX coding workspace.
+            </p>
           </div>
 
-          <div className="flex-1" />
-
-          {/* Dropdown or Get Started */}
-          {isAuthenticated && user ? (
-            <div className="relative" ref={dropdownRef}>
-              <button
-                onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-200 border hover:bg-white/5"
-                style={{ borderColor: "rgba(248,250,252,0.1)", color: C.text }}
-              >
-                <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold uppercase text-black" style={{ background: C.primary }}>
-                  {user.firstName ? user.firstName[0] : "U"}
-                </div>
-                <span className="max-w-[80px] truncate">{user.firstName}</span>
-              </button>
-              {dropdownOpen && (
-                <div
-                  className="absolute right-0 mt-3 w-48 rounded-xl border p-2 shadow-2xl z-50 text-left"
-                  style={{
-                    background: C.card,
-                    borderColor: "rgba(248,250,252,0.1)",
-                  }}
-                >
-                  <div className="px-3 py-2 border-b mb-1 text-xs" style={{ borderColor: "rgba(248,250,252,0.05)", color: "rgba(248,250,252,0.4)" }}>
-                    Email
-                    <span className="font-semibold block truncate" style={{ color: C.text }}>{user.emailId}</span>
-                  </div>
-                  {user.role === "admin" && (
-                    <Link
-                      href="/admin"
-                      onClick={() => setDropdownOpen(false)}
-                      className="block w-full px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5 font-medium"
-                      style={{ color: C.text }}
-                    >
-                      Admin Panel
-                    </Link>
-                  )}
-                  <button
-                    onClick={handleLogout}
-                    className="w-full text-left px-3 py-2 rounded-lg text-sm transition-colors hover:bg-red-500/10 flex items-center gap-2 font-medium"
-                    style={{ color: "#ef4444" }}
-                  >
-                    <LogOut className="w-4 h-4" />
-                    Sign Out
-                  </button>
-                </div>
-              )}
+          <div className="flex items-center gap-5 shrink-0">
+            <div className="text-right">
+              <div className="text-xs font-medium" style={{ color: "var(--text-muted)" }}>
+                Overall Progress
+              </div>
+              <div className="text-xl font-bold font-mono" style={{ color: "var(--text-primary)" }}>
+                {totalSolvedCount} <span className="text-sm font-normal" style={{ color: "var(--text-muted)" }}>/ {problems.length}</span>
+              </div>
             </div>
-          ) : (
-            <Link
-              href="/signup"
-              className="text-sm font-semibold transition-colors ml-2 hover:text-[#10B981]"
-              style={{ color: C.text }}
+            <div
+              className="w-14 h-14 rounded-xl border flex flex-col items-center justify-center"
+              style={{
+                backgroundColor: "var(--accent-soft)",
+                borderColor: "var(--accent-border)",
+              }}
             >
-              Get Started
-            </Link>
-          )}
+              <span className="text-sm font-bold font-mono" style={{ color: "var(--accent-text)" }}>
+                {totalProgressPct}%
+              </span>
+            </div>
+          </div>
         </div>
-      </motion.nav>
 
-      {/* ─── Main Content Container ─── */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 pt-32 pb-20">
+        {/* ─── Error Banner ─── */}
         {loadError && (
-          <div className="mb-6 p-4 rounded-xl border border-red-500/30 bg-red-500/10 text-red-300 text-sm flex items-center justify-between gap-4">
-            <span>{loadError}</span>
+          <div
+            className="p-4 rounded-xl border text-sm flex items-center justify-between gap-4"
+            style={{
+              backgroundColor: "var(--danger-soft)",
+              borderColor: "var(--danger-border)",
+              color: "var(--danger)",
+            }}
+          >
+            <div className="flex items-center gap-2.5">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>{loadError}</span>
+            </div>
             <button
               onClick={() => window.location.reload()}
-              className="px-3 py-1.5 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-xs font-semibold text-red-200 transition-colors shrink-0"
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors shrink-0 cursor-pointer"
+              style={{
+                backgroundColor: "var(--bg-card)",
+                borderColor: "var(--danger-border)",
+                color: "var(--text-primary)",
+              }}
             >
               Retry
             </button>
           </div>
         )}
-        <div className="flex flex-col lg:flex-row gap-8">
-          
-          {/* ─── Left Side (Main Panel) ─── */}
-          <div className="flex-1 lg:max-w-[72%]">
-            
-            {/* Popular Topics Section */}
-            <div className="mb-8">
-              <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ fontFamily: "Audiowide" }}>
-                <Sparkles className="w-5 h-5 text-emerald-400" /> Popular Topics
-              </h3>
-              <div className="flex flex-wrap gap-2.5">
-                {[
-                  { name: "Array", count: 173, value: "array" },
-                  { name: "Dynamic Programming", count: 102, value: "dp" },
-                  { name: "Data Structures", count: 98, value: "linkedlist" },
-                  { name: "Tree", count: 90, value: "tree" },
-                  { name: "Stack", count: 67, value: "stack" },
-                  { name: "String", count: 65, value: "string" },
-                  { name: "Graph", count: 53, value: "graph" },
-                  { name: "Recursion", count: 52, value: "recursion" },
-                ].map((tag) => (
-                  <button
-                    key={tag.name}
-                    onClick={() => handleTagClick(tag.value)}
-                    className="px-4 py-2 rounded-xl border text-sm font-medium transition-all duration-200"
-                    style={{
-                      background: tagFilter === tag.value ? `${C.primary}1A` : "rgba(248,250,252,0.02)",
-                      borderColor: tagFilter === tag.value ? C.primary : "rgba(248,250,252,0.08)",
-                      color: tagFilter === tag.value ? C.primary : "rgba(248,250,252,0.7)",
-                    }}
+
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+          {/* ─── Left Column: Topics, Filters, Table ─── */}
+          <div className="w-full lg:flex-1 min-w-0 space-y-6">
+            {/* Popular Topics & Companies */}
+            <div className="tuf-card p-5 space-y-5">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <h2
+                    className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2"
+                    style={{ color: "var(--text-secondary)" }}
                   >
-                    {tag.name} <span className="text-xs opacity-50 ml-1">({tag.count})</span>
-                  </button>
-                ))}
-                <button
-                  className="px-4 py-2 rounded-xl border text-sm font-medium transition-all duration-200"
-                  style={{ background: "rgba(248,250,252,0.05)", borderColor: "transparent", color: "rgba(248,250,252,0.5)" }}
+                    <Layers className="w-3.5 h-3.5" style={{ color: "var(--accent-text)" }} />
+                    Filter by Topic
+                  </h2>
+                  {tagFilter !== "all" && (
+                    <button
+                      onClick={() => setTagFilter("all")}
+                      className="text-xs font-medium hover:underline cursor-pointer"
+                      style={{ color: "var(--accent-text)" }}
+                    >
+                      Clear topic
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { name: "Array", value: "array" },
+                    { name: "Dynamic Programming", value: "dp" },
+                    { name: "Linked List", value: "linkedlist" },
+                    { name: "Tree", value: "tree" },
+                    { name: "Stack", value: "stack" },
+                    { name: "String", value: "string" },
+                    { name: "Graph", value: "graph" },
+                    { name: "Recursion", value: "recursion" },
+                  ].map((tag) => {
+                    const active = tagFilter === tag.value;
+                    const count = problems.filter(
+                      (p) => (p.tags || "").toLowerCase() === tag.value
+                    ).length;
+                    return (
+                      <button
+                        key={tag.name}
+                        onClick={() => handleTagClick(tag.value)}
+                        className="px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors duration-150 cursor-pointer"
+                        style={{
+                          backgroundColor: active ? "var(--accent-soft)" : "var(--bg-inset)",
+                          borderColor: active ? "var(--accent-border)" : "var(--border)",
+                          color: active ? "var(--accent-text)" : "var(--text-secondary)",
+                        }}
+                      >
+                        {tag.name}{" "}
+                        <span className="opacity-65 ml-1 font-mono text-[11px]">({fetching ? "…" : count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="pt-4 border-t" style={{ borderColor: "var(--border)" }}>
+                <h2
+                  className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2 mb-3"
+                  style={{ color: "var(--text-secondary)" }}
                 >
-                  Show More
-                </button>
+                  <Building2 className="w-3.5 h-3.5" style={{ color: "var(--text-muted)" }} />
+                  Frequently Asked At
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {[
+                    { name: "Amazon", count: 185 },
+                    { name: "Microsoft", count: 157 },
+                    { name: "Google", count: 98 },
+                    { name: "Adobe", count: 90 },
+                    { name: "Apple", count: 72 },
+                    { name: "Meta", count: 65 },
+                    { name: "Salesforce", count: 64 },
+                    { name: "Airbnb", count: 63 },
+                  ].map((comp) => (
+                    <span
+                      key={comp.name}
+                      className="px-3 py-1.5 rounded-lg border text-xs font-medium"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border)",
+                        color: "var(--text-secondary)",
+                      }}
+                    >
+                      {comp.name}{" "}
+                      <span className="opacity-60 ml-1 font-mono text-[11px]">({comp.count})</span>
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Popular Companies Section */}
-            <div className="mb-10">
-              <h3 className="text-lg font-bold mb-4 flex items-center gap-2" style={{ fontFamily: "Audiowide" }}>
-                <Boxes className="w-5 h-5 text-cyan-400" /> Popular Companies
-              </h3>
-              <div className="flex flex-wrap gap-2.5">
-                {[
-                  { name: "Amazon", count: 185 },
-                  { name: "Microsoft", count: 157 },
-                  { name: "Google", count: 98 },
-                  { name: "Adobe", count: 90 },
-                  { name: "Apple", count: 72 },
-                  { name: "Facebook", count: 65 },
-                  { name: "Salesforce", count: 64 },
-                  { name: "Airbnb", count: 63 },
-                ].map((comp) => (
-                  <button
-                    key={comp.name}
-                    className="px-4 py-2 rounded-xl border text-sm font-medium transition-all duration-200 hover:border-cyan-500/50"
-                    style={{
-                      background: "rgba(248,250,252,0.02)",
-                      borderColor: "rgba(248,250,252,0.08)",
-                      color: "rgba(248,250,252,0.7)",
-                    }}
-                  >
-                    {comp.name} <span className="text-xs opacity-50 ml-1">({comp.count})</span>
-                  </button>
-                ))}
-                <button
-                  className="px-4 py-2 rounded-xl border text-sm font-medium transition-all duration-200"
-                  style={{ background: "rgba(248,250,252,0.05)", borderColor: "transparent", color: "rgba(248,250,252,0.5)" }}
-                >
-                  Show More
-                </button>
-              </div>
-            </div>
+            {/* Filters & Search Toolbar */}
+            <div className="space-y-3">
+              <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+                {/* Search Bar */}
+                <div className="relative flex-1">
+                  <Search
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4"
+                    style={{ color: "var(--text-muted)" }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Search problems by title..."
+                    value={searchText}
+                    onChange={(e) => setSearchText(e.target.value)}
+                    className="w-full pl-10 pr-4 py-2.5 text-sm tuf-input"
+                  />
+                </div>
 
-            {/* Filters Toolbar */}
-            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4 mb-6">
-              
-              {/* Sort By Dropdown */}
-              <div className="relative">
+                {/* Difficulty Dropdown */}
                 <select
-                  value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value)}
-                  className="px-4 py-3 rounded-xl border text-sm font-medium bg-[#111827] cursor-pointer focus:outline-none appearance-none pr-10"
-                  style={{ borderColor: "rgba(248,250,252,0.08)", color: C.text }}
+                  value={difficultyFilter}
+                  onChange={(e) => setDifficultyFilter(e.target.value)}
+                  className="px-3.5 py-2.5 text-sm font-medium tuf-input cursor-pointer"
                 >
-                  <option value="default">↕ Sort: Default</option>
-                  <option value="difficulty">↕ Sort: Difficulty</option>
+                  <option value="all">All Difficulty</option>
+                  <option value="easy">Easy</option>
+                  <option value="medium">Medium</option>
+                  <option value="hard">Hard</option>
                 </select>
-                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50">▼</div>
-              </div>
 
-              {/* Search Bar */}
-              <div className="relative flex-1">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                <input
-                  type="text"
-                  placeholder="Search by title or problem number..."
-                  value={searchText}
-                  onChange={(e) => setSearchText(e.target.value)}
-                  className="w-full pl-11 pr-4 py-3 rounded-xl border text-sm focus:outline-none transition-all duration-200"
-                  style={{
-                    background: "rgba(17,24,39,0.5)",
-                    borderColor: "rgba(248,250,252,0.08)",
-                    color: C.text,
-                  }}
-                  onFocus={(e) => e.target.style.borderColor = C.primary}
-                  onBlur={(e) => e.target.style.borderColor = "rgba(248,250,252,0.08)"}
-                />
-              </div>
-
-              {/* Status Filter */}
-              <div className="relative">
+                {/* Status Dropdown */}
                 <select
                   value={statusFilter}
                   onChange={(e) => setStatusFilter(e.target.value)}
-                  className="px-4 py-3 rounded-xl border text-sm font-medium bg-[#111827] cursor-pointer focus:outline-none appearance-none pr-10"
-                  style={{ borderColor: "rgba(248,250,252,0.08)", color: C.text }}
+                  className="px-3.5 py-2.5 text-sm font-medium tuf-input cursor-pointer"
                 >
                   <option value="all">All Status</option>
                   <option value="solved">Solved</option>
                   <option value="unsolved">Unsolved</option>
                 </select>
-                <div className="absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50">▼</div>
+
+                {/* Sort Dropdown */}
+                <select
+                  value={sortBy}
+                  onChange={(e) => setSortBy(e.target.value)}
+                  className="px-3.5 py-2.5 text-sm font-medium tuf-input cursor-pointer"
+                >
+                  <option value="default">Sort: Default</option>
+                  <option value="difficulty">Sort: Difficulty</option>
+                </select>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex gap-2">
-                <button
-                  onClick={() => setFilterSolveLater(!filterSolveLater)}
-                  className="px-4 py-3 rounded-xl border text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 hover:bg-white/5"
-                  style={{
-                    borderColor: filterSolveLater ? C.secondary : "rgba(248,250,252,0.08)",
-                    background: filterSolveLater ? `${C.secondary}20` : "transparent"
-                  }}
-                >
-                  <Bookmark className={`w-4 h-4 ${filterSolveLater ? "text-[#06B6D4] fill-[#06B6D4]" : "text-cyan-400"}`} /> Solve Later
-                </button>
-                <a
-                  href="https://neetcode.io/roadmap"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-4 py-3 rounded-xl border text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 hover:bg-white/5"
-                  style={{ borderColor: "rgba(248,250,252,0.08)" }}
-                >
-                  <BookOpen className="w-4 h-4 text-violet-400" /> DSA Sheet
-                </a>
-                <button
-                  onClick={() => setFilterClassProblems(!filterClassProblems)}
-                  className="px-4 py-3 rounded-xl text-sm font-semibold transition-all duration-200 flex items-center gap-1.5 hover:scale-105 border"
-                  style={{
-                    backgroundColor: filterClassProblems ? `${C.primary}20` : C.primary,
-                    color: filterClassProblems ? C.primary : "#000000",
-                    borderColor: C.primary
-                  }}
-                >
-                  🎓 Class Problems
-                </button>
-              </div>
+              {/* Secondary Filter Chips */}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => setFilterSolveLater(!filterSolveLater)}
+                    className="px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      borderColor: filterSolveLater ? "var(--accent-border)" : "var(--border)",
+                      backgroundColor: filterSolveLater ? "var(--accent-soft)" : "var(--bg-card)",
+                      color: filterSolveLater ? "var(--accent-text)" : "var(--text-secondary)",
+                    }}
+                  >
+                    <Bookmark className="w-3.5 h-3.5" />
+                    Solve Later ({solveLaterIds.length})
+                  </button>
 
+                  <button
+                    onClick={() => setFilterClassProblems(!filterClassProblems)}
+                    className="px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer"
+                    style={{
+                      borderColor: filterClassProblems ? "var(--accent-border)" : "var(--border)",
+                      backgroundColor: filterClassProblems ? "var(--accent-soft)" : "var(--bg-card)",
+                      color: filterClassProblems ? "var(--accent-text)" : "var(--text-secondary)",
+                    }}
+                  >
+                    <Target className="w-3.5 h-3.5" />
+                    Interview Level
+                  </button>
+
+                  <a
+                    href="https://neetcode.io/roadmap"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors flex items-center gap-1.5"
+                    style={{
+                      borderColor: "var(--border)",
+                      backgroundColor: "var(--bg-card)",
+                      color: "var(--text-secondary)",
+                    }}
+                  >
+                    <BookOpen className="w-3.5 h-3.5" />
+                    DSA Roadmap
+                  </a>
+                </div>
+
+                {hasActiveFilter && (
+                  <button
+                    onClick={resetFilters}
+                    className="px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1 transition-colors cursor-pointer"
+                    style={{ color: "var(--text-muted)" }}
+                  >
+                    <RotateCcw className="w-3 h-3" /> Reset filters
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Problems Table Card */}
-            <div
-              className="rounded-2xl border overflow-hidden"
-              style={{ background: C.card, borderColor: "rgba(248,250,252,0.08)" }}
-            >
-              <table className="w-full text-left border-collapse">
-                <thead>
-                  <tr className="border-b text-xs font-semibold uppercase tracking-wider text-gray-400" style={{ borderColor: "rgba(248,250,252,0.05)", background: "rgba(0,0,0,0.2)" }}>
-                    <th className="py-4 px-6 text-center w-[70px]">Status</th>
-                    <th className="py-4 px-3 w-[60px]">#</th>
-                    <th className="py-4 px-4">Title</th>
-                    <th className="py-4 px-4 w-[120px]">Acceptance</th>
-                    <th className="py-4 px-4 w-[120px]">Difficulty</th>
-                    <th className="py-4 px-6 text-right w-[80px]">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y text-sm font-medium" style={{ divideColor: "rgba(248,250,252,0.05)" }}>
-                  {sortedProblems.length > 0 ? (
-                    sortedProblems.map((p, idx) => {
-                      const isSolved = solvedProblems.some((sp) => sp._id === p._id);
-                      // Stable acceptance rate using String length hash
-                      const mockAcceptance = `${((p.title.length * 7 + 41) % 45 + 40).toFixed(1)}%`;
-                      const difficultyColor = getDifficultyColor(p.difficulty);
-
-                      return (
-                        <tr
-                          key={p._id}
-                          className="transition-colors hover:bg-white/[0.02]"
-                        >
-                          <td className="py-4 px-6 text-center">
-                            {isSolved ? (
-                              <CheckCircle2 className="w-5 h-5 mx-auto text-emerald-400" />
-                            ) : (
-                              <div className="w-5 h-5 rounded-full border-2 mx-auto border-gray-600 transition-colors hover:border-emerald-500/50" />
-                            )}
-                          </td>
-                          <td className="py-4 px-3 text-gray-500">{idx + 1}</td>
-                          <td className="py-4 px-4">
-                            <Link
-                              href={`/problem/${p._id}`}
-                              className="text-base font-semibold hover:text-[#06B6D4] transition-colors"
-                              style={{ color: C.text }}
-                            >
-                              {p.title}
-                            </Link>
-                          </td>
-                          <td className="py-4 px-4 text-gray-400">{mockAcceptance}</td>
-                          <td className="py-4 px-4">
-                            <span className="text-xs font-bold uppercase tracking-wider" style={{ color: difficultyColor }}>
-                              {p.difficulty}
-                            </span>
-                          </td>
-                          <td className="py-4 px-6 text-right">
-                            <button
-                              onClick={() => toggleSolveLater(p._id)}
-                              className="text-gray-500 hover:text-cyan-400 transition-colors"
-                            >
-                              <Flag
-                                className={`w-4 h-4 ml-auto ${
-                                  solveLaterIds.includes(p._id)
-                                    ? "text-cyan-400 fill-cyan-400"
-                                    : "text-gray-500"
-                                }`}
-                              />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  ) : (
-                    <tr>
-                      <td colSpan={6} className="py-12 text-center text-gray-500 font-medium">
-                        No problems found matching filters.
-                      </td>
+            {/* Problems Table */}
+            <div className="tuf-card overflow-hidden">
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr
+                      className="border-b text-xs font-semibold uppercase tracking-wider"
+                      style={{
+                        backgroundColor: "var(--bg-surface)",
+                        borderColor: "var(--border)",
+                        color: "var(--text-muted)",
+                      }}
+                    >
+                      <th className="py-3.5 px-4 text-center w-[64px]">Status</th>
+                      <th className="py-3.5 px-3 w-[52px]">#</th>
+                      <th className="py-3.5 px-4">Problem</th>
+                      <th className="py-3.5 px-4 w-[110px] hidden sm:table-cell">Topic</th>
+                      <th className="py-3.5 px-4 w-[110px]">Acceptance</th>
+                      <th className="py-3.5 px-4 w-[110px]">Difficulty</th>
+                      <th className="py-3.5 px-4 text-right w-[72px]">Save</th>
                     </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {fetching ? (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="py-14 text-center text-sm"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          Loading problems...
+                        </td>
+                      </tr>
+                    ) : sortedProblems.length > 0 ? (
+                      sortedProblems.map((p, idx) => {
+                        const isSolved = solvedProblems.some((sp) => sp._id === p._id);
+                        const isSaved = solveLaterIds.includes(p._id);
+                        const mockAcceptance = `${(((p.title?.length || 5) * 7 + 41) % 45 + 40).toFixed(1)}%`;
 
+                        return (
+                          <tr
+                            key={p._id}
+                            className="border-b last:border-b-0 transition-colors duration-100"
+                            style={{ borderColor: "var(--border)" }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.backgroundColor = "var(--row-hover)";
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.backgroundColor = "transparent";
+                            }}
+                          >
+                            <td className="py-3.5 px-4 text-center">
+                              {isSolved ? (
+                                <CheckCircle2
+                                  className="w-4.5 h-4.5 mx-auto"
+                                  style={{ color: "var(--success)" }}
+                                />
+                              ) : (
+                                <div
+                                  className="w-4.5 h-4.5 rounded-full border-2 mx-auto"
+                                  style={{ borderColor: "var(--border-hover)" }}
+                                />
+                              )}
+                            </td>
+                            <td
+                              className="py-3.5 px-3 text-xs font-mono"
+                              style={{ color: "var(--text-muted)" }}
+                            >
+                              {idx + 1}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <Link
+                                href={`/problem/${p._id}`}
+                                className="text-sm font-medium hover:underline transition-colors"
+                                style={{ color: "var(--text-primary)" }}
+                              >
+                                {p.title}
+                              </Link>
+                            </td>
+                            <td className="py-3.5 px-4 hidden sm:table-cell">
+                              <span
+                                className="inline-block px-2 py-0.5 rounded text-[11px] font-medium border"
+                                style={{
+                                  backgroundColor: "var(--bg-inset)",
+                                  borderColor: "var(--border)",
+                                  color: "var(--text-secondary)",
+                                }}
+                              >
+                                {p.tags}
+                              </span>
+                            </td>
+                            <td
+                              className="py-3.5 px-4 text-xs font-mono"
+                              style={{ color: "var(--text-secondary)" }}
+                            >
+                              {mockAcceptance}
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <DifficultyBadge difficulty={p.difficulty} />
+                            </td>
+                            <td className="py-3.5 px-4 text-right">
+                              <button
+                                onClick={() => toggleSolveLater(p._id)}
+                                title={isSaved ? "Remove from Solve Later" : "Save for later"}
+                                className="p-1.5 rounded-md transition-colors cursor-pointer"
+                                style={{
+                                  color: isSaved ? "var(--accent-text)" : "var(--text-muted)",
+                                  backgroundColor: isSaved ? "var(--accent-soft)" : "transparent",
+                                }}
+                              >
+                                <Flag className={`w-3.5 h-3.5 ${isSaved ? "fill-current" : ""}`} />
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    ) : (
+                      <tr>
+                        <td
+                          colSpan={7}
+                          className="py-14 text-center text-sm"
+                          style={{ color: "var(--text-muted)" }}
+                        >
+                          No problems found matching your filters.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
 
-          {/* ─── Right Side (Sidebar: Daily Activity) ─── */}
-          <div className="w-full lg:w-[28%] flex-shrink-0">
-            <div
-              className="rounded-2xl border p-6 sticky top-28"
-              style={{ background: C.card, borderColor: "rgba(248,250,252,0.08)" }}
-            >
-              <div className="mb-4">
-                <h4 className="text-sm font-semibold tracking-wider uppercase text-gray-400 mb-1">
-                  Daily Activity
-                </h4>
-                <div className="flex items-baseline gap-2">
-                  <span className="text-3xl font-black" style={{ color: C.text }}>July 2026</span>
-                  <span className="text-xs text-emerald-400 font-bold">10 days active this year</span>
-                </div>
+          {/* ─── Right Sidebar: Progress & Activity ─── */}
+          <aside className="w-full lg:w-[320px] xl:w-[340px] shrink-0 space-y-5 lg:sticky lg:top-22">
+            {/* Progress Breakdown Card */}
+            <div className="tuf-card p-5 space-y-4">
+              <div className="flex items-center justify-between">
+                <h3
+                  className="text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: "var(--text-secondary)" }}
+                >
+                  Progress Breakdown
+                </h3>
+                <span className="text-xs font-mono font-semibold" style={{ color: "var(--accent-text)" }}>
+                  {totalSolvedCount} / {problems.length}
+                </span>
               </div>
 
-              {/* Month navigation mock */}
-              <div className="flex justify-between items-center mb-4">
-                <span className="text-xs text-gray-500">Sun Mon Tue Wed Thu Fri Sat</span>
+              <div className="space-y-3">
+                {diffStats.map((d) => {
+                  const pct = d.total > 0 ? Math.round((d.solved / d.total) * 100) : 0;
+                  return (
+                    <div key={d.label} className="space-y-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-medium" style={{ color: "var(--text-primary)" }}>
+                          {d.label}
+                        </span>
+                        <span className="font-mono" style={{ color: "var(--text-secondary)" }}>
+                          {d.solved} / {d.total}
+                        </span>
+                      </div>
+                      <div
+                        className="w-full h-1.5 rounded-full overflow-hidden"
+                        style={{ backgroundColor: "var(--bg-inset)" }}
+                      >
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{ width: `${pct}%`, backgroundColor: d.color }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Daily Activity Heatmap Card */}
+            <div className="tuf-card p-5 space-y-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3
+                    className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    <Flame className="w-3.5 h-3.5" style={{ color: "var(--accent-text)" }} />
+                    Daily Consistency
+                  </h3>
+                  <p className="text-base font-bold mt-1" style={{ color: "var(--text-primary)" }}>
+                    Monthly Activity
+                  </p>
+                </div>
                 <div className="flex gap-1">
-                  <button className="p-1 rounded bg-white/5 hover:bg-white/10 text-gray-400">
-                    <ChevronLeft className="w-4 h-4" />
+                  <button
+                    className="p-1 rounded-md border cursor-pointer"
+                    style={{
+                      borderColor: "var(--border)",
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-secondary)",
+                    }}
+                    aria-label="Previous month"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
-                  <button className="p-1 rounded bg-white/5 hover:bg-white/10 text-gray-400">
-                    <ChevronRight className="w-4 h-4" />
+                  <button
+                    className="p-1 rounded-md border cursor-pointer"
+                    style={{
+                      borderColor: "var(--border)",
+                      backgroundColor: "var(--bg-surface)",
+                      color: "var(--text-secondary)",
+                    }}
+                    aria-label="Next month"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
 
-              {/* Contribution Grid */}
-              <div className="grid grid-cols-7 gap-1.5 mb-6">
-                {contributionGrid.map((cell, idx) => {
-                  let cellBg = "rgba(248,250,252,0.03)";
-                  if (cell.level === 1) cellBg = "rgba(16,185,129,0.2)";
-                  if (cell.level === 2) cellBg = "rgba(16,185,129,0.5)";
-                  if (cell.level === 3) cellBg = "rgba(16,185,129,0.85)";
+              <div className="grid grid-cols-7 gap-1 text-[10px] font-medium text-center" style={{ color: "var(--text-muted)" }}>
+                <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+              </div>
 
+              <div className="grid grid-cols-7 gap-1.5">
+                {contributionGrid.map((cell, idx) => {
+                  const bg =
+                    cell.level === 3
+                      ? "var(--heat-3)"
+                      : cell.level === 2
+                      ? "var(--heat-2)"
+                      : cell.level === 1
+                      ? "var(--heat-1)"
+                      : "var(--heat-0)";
                   return (
                     <div
                       key={idx}
-                      className="aspect-square rounded-sm transition-all duration-300 hover:scale-110"
+                      className="aspect-square rounded-[4px] border"
                       style={{
-                        background: cellBg,
-                        border: "1px solid rgba(248,250,252,0.02)",
+                        backgroundColor: bg,
+                        borderColor: "var(--border)",
                       }}
-                      title={cell.day > 0 && cell.day <= daysInMonth ? `July ${cell.day}` : undefined}
+                      title={cell.day > 0 && cell.day <= daysInMonth ? `Day ${cell.day}` : undefined}
                     />
                   );
                 })}
               </div>
 
-              {/* Grid Legend */}
-              <div className="flex items-center justify-between text-xs text-gray-500">
+              <div className="flex items-center justify-between text-[11px]" style={{ color: "var(--text-muted)" }}>
                 <span>Less</span>
                 <div className="flex items-center gap-1">
-                  <div className="w-2.5 h-2.5 rounded-sm" style={{ background: "rgba(248,250,252,0.03)" }} />
-                  <div className="w-2.5 h-2.5 rounded-sm" style={{ background: "rgba(16,185,129,0.2)" }} />
-                  <div className="w-2.5 h-2.5 rounded-sm" style={{ background: "rgba(16,185,129,0.5)" }} />
-                  <div className="w-2.5 h-2.5 rounded-sm" style={{ background: "rgba(16,185,129,0.85)" }} />
+                  <div className="w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: "var(--heat-0)" }} />
+                  <div className="w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: "var(--heat-1)" }} />
+                  <div className="w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: "var(--heat-2)" }} />
+                  <div className="w-2.5 h-2.5 rounded-[2px]" style={{ backgroundColor: "var(--heat-3)" }} />
                 </div>
                 <span>More</span>
               </div>
 
-              {/* Extra Stats Widget */}
-              <div
-                className="mt-6 pt-6 border-t"
-                style={{ borderColor: "rgba(248,250,252,0.05)" }}
-              >
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm text-gray-400">Total Solved</span>
-                  <span className="text-base font-bold text-emerald-400">{solvedProblems.length} / {problems.length}</span>
+              {isAuthenticated && user && (
+                <div
+                  className="pt-3 border-t flex items-center justify-between text-xs"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <span style={{ color: "var(--text-secondary)" }}>Logged in as</span>
+                  <span className="font-semibold" style={{ color: "var(--text-primary)" }}>
+                    {user.firstName}
+                  </span>
                 </div>
-                <div className="w-full bg-white/5 rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-500 transition-all duration-500"
-                    style={{ width: `${problems.length > 0 ? (solvedProblems.length / problems.length) * 100 : 0}%` }}
-                  />
-                </div>
-              </div>
-
+              )}
             </div>
-          </div>
-
+          </aside>
         </div>
       </main>
 
-      {/* ─── Footer ─── */}
-      <footer className="border-t py-12 mt-auto" style={{ background: C.bg, borderColor: "rgba(248,250,252,0.05)" }}>
-        <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="flex items-center gap-2.5">
-            <div
-              className="w-7 h-7 rounded-lg flex items-center justify-center"
-              style={{ backgroundImage: `linear-gradient(135deg, ${C.primary}, ${C.secondary})` }}
-            >
-              <Code2 className="w-3.5 h-3.5" style={{ color: C.bg }} />
-            </div>
-            <span className="font-bold" style={{ color: C.text }}>Codex</span>
-            <span className="text-sm ml-2" style={{ color: "rgba(248,250,252,0.3)" }}>© 2025. All rights reserved.</span>
-          </div>
-          <div className="flex items-center gap-6">
-            {[
-              { icon: Github, href: "#" },
-              { icon: Twitter, href: "#" },
-              { icon: Linkedin, href: "#" },
-            ].map(({ icon: Icon, href }, i) => (
-              <a
-                key={i}
-                href={href}
-                className="w-9 h-9 rounded-lg border flex items-center justify-center transition-all duration-200"
-                style={{ borderColor: "rgba(248,250,252,0.08)", background: "rgba(248,250,252,0.03)", color: "rgba(248,250,252,0.4)" }}
-              >
-                <Icon className="w-4 h-4" />
-              </a>
-            ))}
-          </div>
-        </div>
-      </footer>
-
+      <Footer />
     </div>
   );
 }

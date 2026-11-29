@@ -1,669 +1,450 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { motion, useInView } from "framer-motion";
-import { useDispatch, useSelector } from "react-redux";
-import { logoutUser } from "@/authSlice";
+import { useSelector } from "react-redux";
+import axiosClient from "@/utils/axiosClient";
+import Navbar from "@/components/Navbar";
+import Footer from "@/components/Footer";
 import {
-  Code2, Trophy, Zap, TrendingUp, Calendar, Swords,
-  ChevronRight, Star, Users, CheckCircle, BarChart3,
-  ArrowRight, Terminal, Brain, Target, Github, Twitter,
-  Linkedin, Shield, Clock, Award, BookOpen, LogOut,
+  Code2,
+  Trophy,
+  Zap,
+  TrendingUp,
+  Calendar,
+  Swords,
+  ChevronRight,
+  Users,
+  CheckCircle2,
+  BarChart3,
+  ArrowRight,
+  Terminal,
+  Brain,
+  Shield,
+  Clock,
+  Award,
+  BookOpen,
+  Target,
+  Layers,
 } from "lucide-react";
 
-/* ─── Color tokens ─── */
-const C = {
-  bg: "#050816",
-  card: "#111827",
-  primary: "#10B981",
-  secondary: "#06B6D4",
-  accent: "#8B5CF6",
-  text: "#F8FAFC",
-};
-
-/* ─── Animation variants ─── */
-const sectionContainer = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.12 } },
-};
-const fadeUp = {
-  hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: "easeOut" } },
-};
-const fadeIn = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { duration: 0.6 } },
-};
-
-function SectionReveal({ children, className = "", stagger = false }) {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: "-60px" });
-  return (
-    <motion.div
-      ref={ref}
-      variants={stagger ? sectionContainer : fadeUp}
-      initial="hidden"
-      animate={inView ? "visible" : "hidden"}
-      className={className}
-    >
-      {children}
-    </motion.div>
-  );
-}
-
-/* ─── Particle background ─── */
-function Particles() {
-  const [particles, setParticles] = useState([]);
-
-  useEffect(() => {
-    const list = Array.from({ length: 30 }, (_, i) => ({
-      id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: Math.random() * 3 + 1,
-      duration: Math.random() * 8 + 6,
-      delay: Math.random() * 5,
-    }));
-    setParticles(list);
-  }, []);
-
-  return (
-    <div className="absolute inset-0 overflow-hidden pointer-events-none">
-      {particles.map((p) => (
-        <motion.div
-          key={p.id}
-          className="absolute rounded-full"
-          style={{ left: `${p.x}%`, top: `${p.y}%`, width: p.size, height: p.size, background: `${C.primary}33` }}
-          animate={{ y: [-20, 20, -20], opacity: [0.2, 0.6, 0.2] }}
-          transition={{ duration: p.duration, delay: p.delay, repeat: Infinity, ease: "easeInOut" }}
-        />
-      ))}
-    </div>
-  );
-}
-
-/* ─── Navbar ─── */
-function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dispatch = useDispatch();
-  const { isAuthenticated, user } = useSelector((state) => state.auth);
-  const dropdownRef = useRef(null);
-
-  useEffect(() => {
-    const fn = () => setScrolled(window.scrollY > 20);
-    window.addEventListener("scroll", fn);
-    return () => window.removeEventListener("scroll", fn);
-  }, []);
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const handleLogout = () => {
-    dispatch(logoutUser());
-    setDropdownOpen(false);
-  };
-
-  return (
-    <motion.nav
-      initial={{ y: -80, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.7, ease: "easeOut" }}
-      className="fixed top-0 left-0 right-0 z-50 flex justify-center pt-4 px-4"
-    >
-      <div
-        className="flex items-center gap-6 px-6 py-3 rounded-full border transition-all duration-500 relative"
-        style={{
-          background: scrolled ? "rgba(5,8,22,0.85)" : "rgba(17,24,39,0.5)",
-          backdropFilter: "blur(16px)",
-          borderColor: scrolled ? "rgba(248,250,252,0.15)" : "rgba(248,250,252,0.08)",
-          boxShadow: scrolled ? "0 25px 50px rgba(0,0,0,0.5)" : "none",
-        }}
-      >
-        {/* Logo */}
-        <Link href="/" className="flex items-center gap-2 group mr-2">
-          <span
-            className="text-lg font-bold tracking-widest uppercase transition-colors"
-            style={{ color: C.text }}
-          >
-            CODEX
-          </span>
-        </Link>
-
-        {/* Nav Links */}
-        <div className="hidden md:flex items-center gap-1">
-          {[
-            { label: "Home", href: "/", active: true },
-            { label: "Practice", href: "/practice", active: false },
-          ].map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className="px-4 py-1.5 rounded-full text-sm font-medium transition-all duration-200"
-              style={{
-                background: item.active ? "rgba(248,250,252,0.12)" : "transparent",
-                color: item.active ? C.text : "rgba(248,250,252,0.5)",
-              }}
-            >
-              {item.label}
-            </Link>
-          ))}
-        </div>
-
-        {/* Dropdown or Get Started */}
-        {isAuthenticated && user ? (
-          <div className="relative" ref={dropdownRef}>
-            <button
-              onClick={() => setDropdownOpen(!dropdownOpen)}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full text-sm font-medium transition-all duration-200 border hover:bg-white/5"
-              style={{ borderColor: "rgba(248,250,252,0.1)", color: C.text }}
-            >
-              <div className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold uppercase text-black" style={{ background: C.primary }}>
-                {user.firstName ? user.firstName[0] : "U"}
-              </div>
-              <span className="max-w-[80px] truncate">{user.firstName}</span>
-            </button>
-            {dropdownOpen && (
-              <div
-                className="absolute right-0 mt-3 w-48 rounded-xl border p-2 shadow-2xl z-50 text-left"
-                style={{
-                  background: C.card,
-                  borderColor: "rgba(248,250,252,0.1)",
-                }}
-              >
-                <div className="px-3 py-2 border-b mb-1 text-xs" style={{ borderColor: "rgba(248,250,252,0.05)", color: "rgba(248,250,252,0.4)" }}>
-                  Email
-                  <span className="font-semibold block truncate" style={{ color: C.text }}>{user.emailId}</span>
-                </div>
-                {user.role === "admin" && (
-                  <Link
-                    href="/admin"
-                    onClick={() => setDropdownOpen(false)}
-                    className="block w-full px-3 py-2 rounded-lg text-sm transition-colors hover:bg-white/5 font-medium"
-                    style={{ color: C.text }}
-                  >
-                    Admin Panel
-                  </Link>
-                )}
-                <button
-                  onClick={handleLogout}
-                  className="w-full text-left px-3 py-2 rounded-lg text-sm transition-colors hover:bg-red-500/10 flex items-center gap-2 font-medium"
-                  style={{ color: "#ef4444" }}
-                >
-                  <LogOut className="w-4 h-4" />
-                  Sign Out
-                </button>
-              </div>
-            )}
-          </div>
-        ) : (
-          <Link
-            href="/signup"
-            className="text-sm font-semibold transition-colors ml-2 hover:text-[#10B981]"
-            style={{ color: C.text }}
-          >
-            Get Started
-          </Link>
-        )}
-      </div>
-    </motion.nav>
-  );
-}
-
-/* ─── Hero ─── */
-function Hero() {
-  const { isAuthenticated } = useSelector((state) => state.auth);
-
-  return (
-    <section
-      className="relative min-h-screen flex items-center justify-center overflow-hidden pt-24"
-      style={{ background: C.bg }}
-    >
-      {/* Background glows */}
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[700px] h-[700px] rounded-full blur-[120px]" style={{ background: `${C.primary}14` }} />
-        <div className="absolute top-1/3 left-1/4 w-[400px] h-[400px] rounded-full blur-[100px]" style={{ background: `${C.secondary}10` }} />
-        <div className="absolute bottom-1/4 right-1/4 w-[300px] h-[300px] rounded-full blur-[80px]" style={{ background: `${C.accent}10` }} />
-        {/* Grid */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(248,250,252,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(248,250,252,0.02)_1px,transparent_1px)] bg-[size:60px_60px]" />
-      </div>
-
-      <Particles />
-
-      <motion.div
-        className="relative z-10 max-w-5xl mx-auto px-6 text-center"
-        variants={sectionContainer}
-        initial="hidden"
-        animate="visible"
-      >
-
-        {/* Headline */}
-        <motion.h1
-          variants={fadeUp}
-          className="text-5xl md:text-7xl lg:text-8xl font-black leading-[1.05] tracking-tight mb-6"
-          style={{ color: C.text }}
-        >
-          Take control of your
-          <br />
-          Future With{" "}
-          <span
-            className="bg-clip-text text-transparent"
-            style={{ backgroundImage: `linear-gradient(135deg, ${C.primary}, ${C.secondary}, ${C.accent})` }}
-          >
-            CodeX
-          </span>
-        </motion.h1>
-
-        {/* Subheading */}
-        <motion.p
-          variants={fadeUp}
-          className="text-lg md:text-xl max-w-2xl mx-auto mb-10 leading-relaxed"
-          style={{ color: "rgba(248,250,252,0.5)" }}
-        >
-          The ultimate platform to learn, practice, and master coding interviews.
-        </motion.p>
-
-        {/* CTAs */}
-        <motion.div
-          variants={fadeUp}
-          className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-16"
-        >
-          <Link
-            href={isAuthenticated ? "/practice" : "/signup"}
-            id="hero-cta-primary"
-            className="group flex items-center gap-2 px-8 py-4 rounded-2xl font-bold text-base hover:scale-105 transition-all duration-300"
-            style={{
-              backgroundImage: `linear-gradient(135deg, ${C.primary}, ${C.secondary})`,
-              color: C.bg,
-              boxShadow: `0 20px 50px ${C.primary}4D`,
-            }}
-          >
-            {isAuthenticated ? "Go to Practice" : "Get Started Free"}
-            <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-          </Link>
-          <Link
-            href={isAuthenticated ? "/practice" : "/signup"}
-            id="hero-cta-secondary"
-            className="flex items-center gap-2 px-8 py-4 rounded-2xl border font-semibold text-base transition-all duration-300 hover:bg-white/10"
-            style={{ borderColor: "rgba(248,250,252,0.15)", color: C.text }}
-          >
-            <Terminal className="w-5 h-5" style={{ color: C.primary }} />
-            Browse Problems
-          </Link>
-        </motion.div>
-
-        {/* Code window mock */}
-        <motion.div
-          variants={fadeUp}
-          className="relative mx-auto max-w-3xl rounded-2xl border overflow-hidden shadow-2xl"
-          style={{ borderColor: "rgba(248,250,252,0.08)", background: C.card, boxShadow: `0 25px 60px rgba(0,0,0,0.6)` }}
-        >
-          {/* Window chrome */}
-          <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ background: C.bg, borderColor: "rgba(248,250,252,0.05)" }}>
-            <div className="w-3 h-3 rounded-full bg-red-500/80" />
-            <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-            <div className="w-3 h-3 rounded-full bg-green-500/80" />
-            <span className="ml-3 text-xs font-mono" style={{ color: "rgba(248,250,252,0.35)" }}>solution.js</span>
-            <span className="ml-auto text-xs px-2 py-0.5 rounded font-mono" style={{ background: `${C.primary}33`, color: C.primary }}>READY</span>
-          </div>
-          {/* Code */}
-          <div className="p-6 text-left font-mono text-sm leading-7">
-            <div><span style={{ color: C.accent }}>const</span> <span style={{ color: C.secondary }}>twoSum</span> <span style={{ color: C.text }}>=  (nums, target) =&gt; {"{"}</span></div>
-            <div className="pl-4"><span style={{ color: C.accent }}>const</span> <span style={{ color: C.secondary }}>map</span> <span style={{ color: C.text }}>= </span><span style={{ color: C.accent }}>new</span> <span className="text-yellow-300">Map</span><span style={{ color: C.text }}>();</span></div>
-            <div className="pl-4"><span style={{ color: C.accent }}>for</span> <span style={{ color: C.text }}>({'let'} i = 0; i &lt; nums.length; i++) {"{"}</span></div>
-            <div className="pl-8"><span style={{ color: C.accent }}>const</span> <span style={{ color: C.secondary }}>comp</span> <span style={{ color: C.text }}>= target - nums[i];</span></div>
-            <div className="pl-8"><span style={{ color: C.accent }}>if</span> <span style={{ color: C.text }}>(map.has(comp)) </span><span style={{ color: C.accent }}>return</span> <span style={{ color: C.text }}>[map.get(comp), i];</span></div>
-            <div className="pl-8"><span style={{ color: C.secondary }}>map</span><span style={{ color: C.text }}>.set(nums[i], i);</span></div>
-            <div className="pl-4"><span style={{ color: C.text }}>{"}"}</span></div>
-            <div><span style={{ color: C.text }}>{"}"};</span></div>
-            <div className="mt-2 flex items-center gap-2">
-              <span style={{ color: "rgba(248,250,252,0.2)" }}>//</span>
-              <span style={{ color: "rgba(248,250,252,0.35)" }}>Time: O(n) · Space: O(n)</span>
-              <motion.span
-                animate={{ opacity: [1, 0, 1] }}
-                transition={{ duration: 1, repeat: Infinity }}
-                className="inline-block w-2 h-4 ml-1"
-                style={{ background: C.primary }}
-              />
-            </div>
-          </div>
-        </motion.div>
-      </motion.div>
-    </section>
-  );
-}
-
-/* ─── Stats ─── */
-const stats = [
-  { value: "500+", label: "Coding Problems", icon: Code2 },
-  { value: "10K+", label: "Active Users", icon: Users },
-  { value: "20+", label: "Companies Covered", icon: Trophy },
-  { value: "24/7", label: "Community Support", icon: BarChart3 },
-];
-
-function Stats() {
-  return (
-    <section className="py-20 border-y" style={{ background: C.bg, borderColor: "rgba(248,250,252,0.05)" }}>
-      <div className="max-w-6xl mx-auto px-6">
-        <SectionReveal stagger className="grid grid-cols-2 md:grid-cols-4 gap-8">
-          {stats.map((s) => (
-            <motion.div
-              key={s.label}
-              variants={fadeUp}
-              className="text-center group"
-            >
-              <div
-                className="inline-flex items-center justify-center w-12 h-12 rounded-xl border mb-4 transition-colors"
-                style={{ background: `${C.primary}1A`, borderColor: `${C.primary}33` }}
-              >
-                <s.icon className="w-5 h-5" style={{ color: C.primary }} />
-              </div>
-              <div
-                className="text-4xl md:text-5xl font-black mb-1 bg-clip-text text-transparent"
-                style={{ backgroundImage: `linear-gradient(to bottom, ${C.text}, rgba(248,250,252,0.5))` }}
-              >
-                {s.value}
-              </div>
-              <div className="text-sm" style={{ color: "rgba(248,250,252,0.4)" }}>{s.label}</div>
-            </motion.div>
-          ))}
-        </SectionReveal>
-      </div>
-    </section>
-  );
-}
-
-/* ─── Features ─── */
 const features = [
   {
-    icon: Code2,
-    title: "Curated Coding Problems",
-    desc: "2,500+ hand-picked problems sorted by topic, difficulty, and company. From arrays to system design.",
-    color: `linear-gradient(135deg, ${C.primary}, #14B8A6)`,
-    glow: `0 10px 40px ${C.primary}33`,
+    icon: Layers,
+    title: "Structured DSA Sheets",
+    desc: "Step-by-step topic sheets covering Arrays, Linked Lists, Trees, Graphs, and Dynamic Programming.",
   },
   {
     icon: Trophy,
-    title: "Company-wise Questions",
-    desc: "Practise problems asked by FAANG, startups, and top tech companies. Filter by company instantly.",
-    color: `linear-gradient(135deg, ${C.secondary}, #3B82F6)`,
-    glow: `0 10px 40px ${C.secondary}33`,
+    title: "Company-Wise Questions",
+    desc: "Practice high-frequency interview problems asked at top product-based companies and startups.",
   },
   {
     icon: Zap,
     title: "Real-Time Code Execution",
-    desc: "Run your code instantly in 10+ languages with a Monaco-powered editor and live output panel.",
-    color: `linear-gradient(135deg, ${C.accent}, #A78BFA)`,
-    glow: `0 10px 40px ${C.accent}33`,
+    desc: "Write, test, and submit code in C++, Java, and JavaScript with instant test-case feedback.",
   },
   {
     icon: TrendingUp,
     title: "Progress Tracking",
-    desc: "Visual dashboards, heatmaps, and streak counters keep you accountable and motivated every day.",
-    color: `linear-gradient(135deg, ${C.primary}, ${C.secondary})`,
-    glow: `0 10px 40px ${C.primary}33`,
+    desc: "Monitor solved problems by difficulty, bookmark questions for revision, and track daily consistency.",
   },
   {
     icon: Calendar,
-    title: "Daily Challenges",
-    desc: "A fresh problem every day with community solutions, editorial explanations, and leaderboards.",
-    color: `linear-gradient(135deg, ${C.secondary}, ${C.accent})`,
-    glow: `0 10px 40px ${C.secondary}33`,
+    title: "Guided Problem Solving",
+    desc: "Clean problem descriptions, structured examples, constraints, and step-by-step editorial solutions.",
   },
   {
     icon: Swords,
-    title: "Contest Mode",
-    desc: "Compete in timed contests against thousands of developers. Earn ratings and climb global ranks.",
-    color: `linear-gradient(135deg, ${C.accent}, ${C.primary})`,
-    glow: `0 10px 40px ${C.accent}33`,
+    title: "Interview Readiness",
+    desc: "Simulate real technical rounds with hidden test cases and runtime/memory benchmarking.",
   },
 ];
 
-function Features() {
-  return (
-    <section className="py-28" style={{ background: C.bg }}>
-      <div className="max-w-7xl mx-auto px-6">
-        <SectionReveal stagger>
-          <motion.div variants={fadeUp} className="text-center mb-16">
-            <span className="inline-block text-xs font-semibold tracking-widest uppercase mb-4" style={{ color: C.primary }}>
-              Platform Features
-            </span>
-            <h2 className="text-4xl md:text-5xl font-black mb-4" style={{ color: C.text }}>
-              Everything you need to{" "}
-              <span
-                className="bg-clip-text text-transparent"
-                style={{ backgroundImage: `linear-gradient(135deg, ${C.primary}, ${C.secondary})` }}
-              >
-                ace interviews
-              </span>
-            </h2>
-            <p className="max-w-xl mx-auto" style={{ color: "rgba(248,250,252,0.45)" }}>
-              A complete ecosystem built for developers who are serious about landing their dream job.
-            </p>
-          </motion.div>
-        </SectionReveal>
-
-        <SectionReveal stagger className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {features.map((f) => (
-            <motion.div
-              key={f.title}
-              variants={fadeUp}
-              whileHover={{ y: -6, scale: 1.02 }}
-              className="group relative p-6 rounded-2xl border transition-all duration-300"
-              style={{
-                borderColor: "rgba(248,250,252,0.06)",
-                background: `linear-gradient(to bottom, rgba(17,24,39,0.6), transparent)`,
-                boxShadow: f.glow,
-              }}
-            >
-              {/* Icon */}
-              <div
-                className="inline-flex items-center justify-center w-12 h-12 rounded-xl mb-5 shadow-lg"
-                style={{ backgroundImage: f.color }}
-              >
-                <f.icon className="w-6 h-6" style={{ color: C.text }} />
-              </div>
-              <h3 className="font-bold text-lg mb-2" style={{ color: C.text }}>{f.title}</h3>
-              <p className="text-sm leading-relaxed" style={{ color: "rgba(248,250,252,0.45)" }}>{f.desc}</p>
-              {/* Hover arrow */}
-              <div className="mt-4 flex items-center gap-1 text-sm font-medium opacity-0 group-hover:opacity-100 transition-opacity" style={{ color: C.primary }}>
-                Learn more <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </div>
-            </motion.div>
-          ))}
-        </SectionReveal>
-      </div>
-    </section>
-  );
-}
-
-/* ─── Why Choose Us ─── */
 const whyItems = [
-  { icon: Brain, title: "AI-Powered Hints", desc: "Stuck? Get intelligent hints that guide you without giving away the answer." },
-  { icon: Shield, title: "No Paywall Bloat", desc: "Core features are free. No tricks, no locked problems for beginners." },
-  { icon: Clock, title: "Learn at Your Pace", desc: "Structured roadmaps from beginner to advanced with zero pressure." },
-  { icon: Award, title: "Certification Badges", desc: "Earn verifiable badges for completing topic tracks and contests." },
-  { icon: BookOpen, title: "Video Editorials", desc: "Every problem comes with a crystal-clear video explanation from experts." },
-  { icon: Target, title: "Mock Interviews", desc: "Simulate real interview sessions with timers, feedback, and scoring." },
+  {
+    icon: Brain,
+    title: "AI-Guided Hints",
+    desc: "Stuck on a tricky edge case? Ask PREPLIX AI for targeted hints without spoiling the solution.",
+  },
+  {
+    icon: Shield,
+    title: "Distraction-Free Interface",
+    desc: "Built for long study sessions with comfortable contrast, clean typography, and dark/light modes.",
+  },
+  {
+    icon: Clock,
+    title: "Learn at Your Own Pace",
+    desc: "Revisit bookmarked challenges anytime with Solve Later lists and submission history.",
+  },
+  {
+    icon: Award,
+    title: "Topic Mastery",
+    desc: "Filter problems cleanly by topic, difficulty, and completion status to close skill gaps.",
+  },
+  {
+    icon: BookOpen,
+    title: "Detailed Editorials",
+    desc: "Verify your intuition against reference implementations across multiple languages.",
+  },
+  {
+    icon: Target,
+    title: "Focused Workspace",
+    desc: "Resizable split code editor and test-case console keep your workflow fast and comfortable.",
+  },
 ];
 
-function WhyUs() {
-  return (
-    <section className="py-28 relative overflow-hidden" style={{ background: C.bg }}>
-      <div className="absolute inset-0 pointer-events-none">
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] rounded-full blur-[100px]" style={{ background: `${C.secondary}0D` }} />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] rounded-full blur-[80px]" style={{ background: `${C.primary}0D` }} />
-      </div>
-      <div className="relative max-w-7xl mx-auto px-6">
-        <SectionReveal stagger>
-          <motion.div variants={fadeUp} className="text-center mb-16">
-            <span className="inline-block text-xs font-semibold tracking-widest uppercase mb-4" style={{ color: C.secondary }}>
-              Why Codex?
-            </span>
-            <h2 className="text-4xl md:text-5xl font-black mb-4" style={{ color: C.text }}>
-              Built different.{" "}
-              <span
-                className="bg-clip-text text-transparent"
-                style={{ backgroundImage: `linear-gradient(135deg, ${C.secondary}, ${C.accent})` }}
-              >
-                Built for you.
-              </span>
-            </h2>
-            <p className="max-w-xl mx-auto" style={{ color: "rgba(248,250,252,0.45)" }}>
-              We obsess over developer experience so you can focus entirely on what matters — getting better.
-            </p>
-          </motion.div>
-        </SectionReveal>
-
-        <SectionReveal stagger className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {whyItems.map((item) => (
-            <motion.div
-              key={item.title}
-              variants={fadeUp}
-              whileHover={{ scale: 1.03 }}
-              className="flex gap-4 p-5 rounded-2xl border transition-all duration-300"
-              style={{ borderColor: "rgba(248,250,252,0.05)", background: "rgba(17,24,39,0.3)" }}
-            >
-              <div
-                className="flex-shrink-0 w-10 h-10 rounded-lg border flex items-center justify-center"
-                style={{
-                  background: `linear-gradient(135deg, ${C.secondary}33, ${C.accent}33)`,
-                  borderColor: `${C.secondary}33`,
-                }}
-              >
-                <item.icon className="w-5 h-5" style={{ color: C.secondary }} />
-              </div>
-              <div>
-                <h4 className="font-semibold mb-1" style={{ color: C.text }}>{item.title}</h4>
-                <p className="text-sm leading-relaxed" style={{ color: "rgba(248,250,252,0.4)" }}>{item.desc}</p>
-              </div>
-            </motion.div>
-          ))}
-        </SectionReveal>
-      </div>
-    </section>
-  );
-}
-
-/* ─── CTA Banner ─── */
-function CTASection() {
+export default function LandingPage() {
   const { isAuthenticated } = useSelector((state) => state.auth);
 
+  const [statsData, setStatsData] = useState({
+    total: null,
+    easy: null,
+    medium: null,
+    hard: null,
+  });
+
+  useEffect(() => {
+    axiosClient
+      .get("/problem/getAllProblem")
+      .then(({ data }) => {
+        const all = Array.isArray(data) ? data : [];
+        setStatsData({
+          total: all.length,
+          easy: all.filter((p) => (p.difficulty || "").toLowerCase() === "easy").length,
+          medium: all.filter((p) => (p.difficulty || "").toLowerCase() === "medium").length,
+          hard: all.filter((p) => (p.difficulty || "").toLowerCase() === "hard").length,
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  const totalDisplay = statsData.total !== null ? `${statsData.total}` : "…";
+
+  const stats = [
+    { value: totalDisplay, label: "Curated DSA Problems", icon: Code2 },
+    { value: "10K+", label: "Active Learners", icon: Users },
+    { value: "20+", label: "Top Tech Companies", icon: Trophy },
+    { value: "C++ / Java / JS", label: "Real-Time Compiler", icon: Terminal },
+  ];
+
   return (
-    <section className="py-28" style={{ background: C.bg }}>
-      <div className="max-w-4xl mx-auto px-6">
-        <SectionReveal stagger>
-          <motion.div
-            variants={fadeUp}
-            className="relative rounded-3xl overflow-hidden border p-14 text-center"
-            style={{
-              borderColor: `${C.primary}33`,
-              background: `linear-gradient(135deg, ${C.primary}1A, ${C.bg}, ${C.secondary}14)`,
-            }}
-          >
-            {/* Glow blob */}
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 blur-[60px] rounded-full" style={{ background: `${C.primary}33` }} />
-            <div className="relative z-10">
-              <motion.div variants={fadeUp}>
-                <Star className="w-10 h-10 mx-auto mb-4" style={{ color: C.primary }} />
-              </motion.div>
-              <motion.h2 variants={fadeUp} className="text-4xl md:text-5xl font-black mb-4" style={{ color: C.text }}>
-                Start your journey{" "}
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ backgroundColor: "var(--bg-base)", color: "var(--text-primary)" }}
+    >
+      <Navbar />
+
+      {/* ─── Hero Section ─── */}
+      <section className="py-16 md:py-24 border-b" style={{ borderColor: "var(--border)" }}>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+          {/* Left Copy */}
+          <div className="lg:col-span-7 space-y-6">
+            <div
+              className="inline-flex items-center gap-2 px-3 py-1 rounded-md text-xs font-semibold border"
+              style={{
+                backgroundColor: "var(--accent-soft)",
+                borderColor: "var(--accent-border)",
+                color: "var(--accent-text)",
+              }}
+            >
+              <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: "var(--accent)" }} />
+              Structured DSA & Interview Preparation
+            </div>
+
+            <h1
+              className="text-3xl sm:text-4xl lg:text-5xl font-bold leading-[1.18] tracking-tight"
+              style={{ color: "var(--text-primary)" }}
+            >
+              Master Data Structures &amp; Algorithms with{" "}
+              <span style={{ color: "var(--accent-text)" }}>PREPLIX</span>
+            </h1>
+
+            <p
+              className="text-base sm:text-lg max-w-xl leading-relaxed"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              A clean, distraction-free coding platform designed to take you from fundamentals to
+              interview-ready through curated problems, live execution, and consistent tracking.
+            </p>
+
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+              <Link
+                href={isAuthenticated ? "/practice" : "/signup"}
+                id="hero-cta-primary"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm btn-primary"
+              >
+                {isAuthenticated ? "Continue Practicing" : "Start Practicing Free"}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/practice"
+                id="hero-cta-secondary"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 text-sm btn-ghost"
+              >
+                <Terminal className="w-4 h-4" style={{ color: "var(--accent-text)" }} />
+                Explore Problem Sheet
+              </Link>
+            </div>
+
+            <div
+              className="pt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs font-medium"
+              style={{ color: "var(--text-muted)" }}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" style={{ color: "var(--success)" }} />
+                C++, Java &amp; JavaScript
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" style={{ color: "var(--success)" }} />
+                Real Judge0 Sandbox
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-4 h-4" style={{ color: "var(--success)" }} />
+                AI-Assisted Hints
+              </span>
+            </div>
+          </div>
+
+          {/* Right Workspace Preview Card */}
+          <div className="lg:col-span-5">
+            <div className="tuf-card overflow-hidden">
+              <div
+                className="px-4 py-3 border-b flex items-center justify-between"
+                style={{
+                  backgroundColor: "var(--bg-surface)",
+                  borderColor: "var(--border)",
+                }}
+              >
+                <div className="flex items-center gap-2">
+                  <Code2 className="w-4 h-4" style={{ color: "var(--accent-text)" }} />
+                  <span className="text-xs font-semibold" style={{ color: "var(--text-primary)" }}>
+                    Two Sum · solution.js
+                  </span>
+                </div>
                 <span
-                  className="bg-clip-text text-transparent"
-                  style={{ backgroundImage: `linear-gradient(135deg, ${C.primary}, ${C.secondary})` }}
-                >
-                  today
-                </span>
-              </motion.h2>
-              <motion.p variants={fadeUp} className="text-lg mb-8 max-w-xl mx-auto" style={{ color: "rgba(248,250,252,0.45)" }}>
-                Join thousands of developers who are already levelling up their skills with Codex. It is free to start.
-              </motion.p>
-              <motion.div variants={fadeUp} className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Link
-                  href={isAuthenticated ? "/practice" : "/signup"}
-                  id="cta-signup-btn"
-                  className="group flex items-center justify-center gap-2 px-10 py-4 rounded-2xl font-bold text-base hover:scale-105 transition-all duration-300"
+                  className="text-[11px] font-medium px-2 py-0.5 rounded"
                   style={{
-                    backgroundImage: `linear-gradient(135deg, ${C.primary}, ${C.secondary})`,
-                    color: C.bg,
-                    boxShadow: `0 20px 50px ${C.primary}4D`,
+                    backgroundColor: "var(--success-soft)",
+                    color: "var(--success)",
                   }}
                 >
-                  {isAuthenticated ? "Go to Practice" : "Create Free Account"}
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
-                <Link
-                  href={isAuthenticated ? "/practice" : "/signup"}
-                  id="cta-practice-btn"
-                  className="flex items-center justify-center gap-2 px-10 py-4 rounded-2xl border font-semibold hover:bg-white/5 transition-all duration-300"
-                  style={{ borderColor: "rgba(248,250,252,0.15)", color: C.text }}
-                >
-                  Browse Problems
-                </Link>
-              </motion.div>
-            </div>
-          </motion.div>
-        </SectionReveal>
-      </div>
-    </section>
-  );
-}
+                  Accepted · 42 ms
+                </span>
+              </div>
 
-/* ─── Footer ─── */
-function Footer() {
-  return (
-    <footer className="border-t py-12" style={{ background: C.bg, borderColor: "rgba(248,250,252,0.05)" }}>
-      <div className="max-w-7xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
-        <div className="flex items-center gap-2.5">
-          <div
-            className="w-7 h-7 rounded-lg flex items-center justify-center"
-            style={{ backgroundImage: `linear-gradient(135deg, ${C.primary}, ${C.secondary})` }}
-          >
-            <Code2 className="w-3.5 h-3.5" style={{ color: C.bg }} />
+              <div
+                className="p-5 font-mono text-xs sm:text-[13px] leading-6 overflow-x-auto"
+                style={{ backgroundColor: "var(--bg-inset)", color: "var(--text-primary)" }}
+              >
+                <div>
+                  <span style={{ color: "var(--accent-text)" }}>function</span>{" "}
+                  <span>twoSum(nums, target)</span> {"{"}
+                </div>
+                <div className="pl-4">
+                  <span style={{ color: "var(--accent-text)" }}>const</span> seen ={" "}
+                  <span style={{ color: "var(--accent-text)" }}>new</span> Map();
+                </div>
+                <div className="pl-4">
+                  <span style={{ color: "var(--accent-text)" }}>for</span> (let i = 0; i &lt; nums.length; i++) {"{"}
+                </div>
+                <div className="pl-8">
+                  <span style={{ color: "var(--accent-text)" }}>const</span> need = target - nums[i];
+                </div>
+                <div className="pl-8">
+                  <span style={{ color: "var(--accent-text)" }}>if</span> (seen.has(need)){" "}
+                  <span style={{ color: "var(--accent-text)" }}>return</span> [seen.get(need), i];
+                </div>
+                <div className="pl-8">seen.set(nums[i], i);</div>
+                <div className="pl-4">{"}"}</div>
+                <div>{"}"}</div>
+                <div
+                  className="mt-4 pt-3 border-t flex items-center justify-between text-[11px]"
+                  style={{ borderColor: "var(--border)", color: "var(--text-muted)" }}
+                >
+                  <span>Time: O(n) · Space: O(n)</span>
+                  <span style={{ color: "var(--success)" }}>3 / 3 test cases passed</span>
+                </div>
+              </div>
+            </div>
           </div>
-          <span className="font-bold" style={{ color: C.text }}>Codex</span>
-          <span className="text-sm ml-2" style={{ color: "rgba(248,250,252,0.3)" }}>© 2025. All rights reserved.</span>
         </div>
-        <div className="flex items-center gap-6">
-          {[
-            { icon: Github, href: "#" },
-            { icon: Twitter, href: "#" },
-            { icon: Linkedin, href: "#" },
-          ].map(({ icon: Icon, href }, i) => (
-            <a
-              key={i}
-              href={href}
-              className="w-9 h-9 rounded-lg border flex items-center justify-center transition-all duration-200"
-              style={{ borderColor: "rgba(248,250,252,0.08)", background: "rgba(248,250,252,0.03)", color: "rgba(248,250,252,0.4)" }}
+      </section>
+
+      {/* ─── Stats Strip ─── */}
+      <section
+        className="py-10 border-b"
+        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border)" }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-2 lg:grid-cols-4 gap-4">
+          {stats.map((s) => (
+            <div
+              key={s.label}
+              className="p-5 rounded-xl border flex items-center gap-4"
+              style={{
+                backgroundColor: "var(--bg-card)",
+                borderColor: "var(--border)",
+              }}
             >
-              <Icon className="w-4 h-4" />
-            </a>
+              <div
+                className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                style={{
+                  backgroundColor: "var(--accent-soft)",
+                  color: "var(--accent-text)",
+                }}
+              >
+                <s.icon className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="text-lg sm:text-xl font-bold heading-font" style={{ color: "var(--text-primary)" }}>
+                  {s.value}
+                </div>
+                <div className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  {s.label}
+                </div>
+              </div>
+            </div>
           ))}
         </div>
-      </div>
-    </footer>
-  );
-}
+      </section>
 
-/* ─── Page ─── */
-export default function LandingPage() {
-  return (
-    <div className="min-h-screen" style={{ background: C.bg }}>
-      <Navbar />
-      <Hero />
-      <Stats />
-      <Features />
-      <WhyUs />
-      <CTASection />
+      {/* ─── Core Features ─── */}
+      <section className="py-16 md:py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="max-w-2xl mb-12">
+            <span
+              className="text-xs font-semibold uppercase tracking-wider block mb-2"
+              style={{ color: "var(--accent-text)" }}
+            >
+              Platform Capabilities
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3" style={{ color: "var(--text-primary)" }}>
+              Everything required for structured interview prep
+            </h2>
+            <p className="text-sm sm:text-base" style={{ color: "var(--text-secondary)" }}>
+              No clutter, no guesswork. Follow curated problem sets and build confidence one topic at a time.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {features.map((f) => (
+              <div key={f.title} className="tuf-card tuf-card-hover p-6 flex flex-col justify-between">
+                <div>
+                  <div
+                    className="w-10 h-10 rounded-lg flex items-center justify-center mb-4 border"
+                    style={{
+                      backgroundColor: "var(--accent-soft)",
+                      borderColor: "var(--accent-border)",
+                      color: "var(--accent-text)",
+                    }}
+                  >
+                    <f.icon className="w-5 h-5" />
+                  </div>
+                  <h3 className="text-base font-semibold mb-2" style={{ color: "var(--text-primary)" }}>
+                    {f.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    {f.desc}
+                  </p>
+                </div>
+                <Link
+                  href="/practice"
+                  className="mt-5 inline-flex items-center gap-1 text-xs font-semibold transition-colors"
+                  style={{ color: "var(--accent-text)" }}
+                >
+                  Open Practice <ChevronRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── Why PREPLIX ─── */}
+      <section
+        className="py-16 md:py-20 border-y"
+        style={{ backgroundColor: "var(--bg-surface)", borderColor: "var(--border)" }}
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-6">
+          <div className="max-w-2xl mb-12">
+            <span
+              className="text-xs font-semibold uppercase tracking-wider block mb-2"
+              style={{ color: "var(--accent-text)" }}
+            >
+              Why PREPLIX
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-bold mb-3" style={{ color: "var(--text-primary)" }}>
+              Designed for focus and long coding sessions
+            </h2>
+            <p className="text-sm sm:text-base" style={{ color: "var(--text-secondary)" }}>
+              Comfortable contrast, clear hierarchy, and developer-grade tools help you stay consistent every day.
+            </p>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {whyItems.map((item) => (
+              <div
+                key={item.title}
+                className="p-5 rounded-xl border flex gap-4"
+                style={{
+                  backgroundColor: "var(--bg-card)",
+                  borderColor: "var(--border)",
+                }}
+              >
+                <div
+                  className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+                  style={{
+                    backgroundColor: "var(--bg-elevated)",
+                    color: "var(--accent-text)",
+                  }}
+                >
+                  <item.icon className="w-4.5 h-4.5" />
+                </div>
+                <div>
+                  <h4 className="text-sm font-semibold mb-1" style={{ color: "var(--text-primary)" }}>
+                    {item.title}
+                  </h4>
+                  <p className="text-xs sm:text-sm leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                    {item.desc}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ─── CTA Banner ─── */}
+      <section className="py-16 md:py-20">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6">
+          <div className="tuf-card p-8 sm:p-12 text-center space-y-5">
+            <h2 className="text-2xl sm:text-3xl font-bold" style={{ color: "var(--text-primary)" }}>
+              Ready to build interview confidence?
+            </h2>
+            <p className="text-sm sm:text-base max-w-xl mx-auto" style={{ color: "var(--text-secondary)" }}>
+              Start solving structured DSA problems today and track your progress across every topic.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              <Link
+                href={isAuthenticated ? "/practice" : "/signup"}
+                id="cta-signup-btn"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3 text-sm btn-primary"
+              >
+                {isAuthenticated ? "Go to Practice Hub" : "Create Free Account"}
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <Link
+                href="/practice"
+                id="cta-practice-btn"
+                className="inline-flex items-center justify-center gap-2 px-7 py-3 text-sm btn-ghost"
+              >
+                Browse Problems
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <Footer />
     </div>
   );

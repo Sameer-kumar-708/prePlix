@@ -3,9 +3,18 @@
 import { useEffect, useState } from "react";
 import axiosClient from "@/utils/axiosClient";
 import Link from "next/link";
-import { 
-  Trash2, Search, Upload, ArrowLeft, Video, 
-  HelpCircle, RefreshCw, Loader2, Sparkles, CheckCircle 
+import Navbar from "@/components/Navbar";
+import DifficultyBadge from "@/components/DifficultyBadge";
+import {
+  Trash2,
+  Search,
+  Upload,
+  ArrowLeft,
+  Video,
+  HelpCircle,
+  RefreshCw,
+  Loader2,
+  CheckCircle2,
 } from "lucide-react";
 
 export default function AdminVideo() {
@@ -41,8 +50,9 @@ export default function AdminVideo() {
       setLoading(true);
       setError(null);
       const { data } = await axiosClient.get("/problem/getAllProblem");
-      setVideos(data);
-      setFiltered(data);
+      const list = Array.isArray(data) ? data : [];
+      setVideos(list);
+      setFiltered(list);
     } catch (err) {
       setError("Failed to fetch coding challenges database.");
       console.warn("Failed to fetch videos:", err?.message || err);
@@ -68,158 +78,201 @@ export default function AdminVideo() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050816] text-[#F8FAFC] py-10 px-4 md:px-8 space-y-10 relative overflow-hidden">
-      {/* Decorative Orbs */}
-      <div className="absolute top-[-10%] right-[-10%] w-[500px] h-[500px] rounded-full bg-violet-600/5 blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-[-10%] left-[-15%] w-[600px] h-[600px] rounded-full bg-cyan-600/5 blur-[150px] pointer-events-none" />
+    <div
+      className="min-h-screen flex flex-col"
+      style={{ backgroundColor: "var(--bg-base)", color: "var(--text-primary)" }}
+    >
+      <Navbar />
 
-      <div className="max-w-6xl mx-auto space-y-8">
-        
-        {/* Navigation & Header */}
-        <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 p-6 rounded-3xl border border-[rgba(240,244,255,0.06)] bg-slate-900/60 backdrop-blur-md">
+      <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <header className="tuf-card p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div className="space-y-1">
-            <Link 
-              href="/admin" 
-              className="inline-flex items-center gap-1 text-xs font-bold text-cyan-400 hover:text-cyan-300 transition-colors mb-1 cursor-pointer"
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+              style={{ color: "var(--accent-text)" }}
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Control Panel
             </Link>
-            <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-400 bg-clip-text text-transparent heading-font flex items-center gap-2">
-              <Video className="w-6 h-6 text-violet-400" /> Video Tutorials Manager
+            <h1 className="text-2xl font-bold flex items-center gap-2" style={{ color: "var(--text-primary)" }}>
+              <Video className="w-5 h-5" style={{ color: "var(--accent-text)" }} />
+              Video Tutorials Manager
             </h1>
-            <p className="text-xs text-[rgba(240,244,255,0.45)]">
-              Link video explanations, delete recordings, or upload explanations for coding questions.
+            <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+              Upload or remove video explanations linked to coding problems.
             </p>
           </div>
 
-          <button 
+          <button
             onClick={fetchVideos}
-            className="px-4 py-2 text-xs font-bold rounded-xl border border-[rgba(240,244,255,0.07)] bg-white/5 hover:bg-white/10 transition-all flex items-center gap-2 cursor-pointer active:scale-95 self-stretch md:self-auto justify-center"
+            className="px-4 py-2 text-xs btn-ghost flex items-center gap-2 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" /> Refresh List
           </button>
         </header>
 
-        {/* Search Bar & Stats */}
-        <div className="flex flex-col md:flex-row gap-4 items-stretch md:items-center justify-between">
-          {/* Live Search */}
+        <div className="flex flex-col md:flex-row gap-3 items-stretch md:items-center justify-between">
           <div className="relative flex-1 max-w-md">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[rgba(240,244,255,0.3)]" />
-            <input 
+            <Search
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4"
+              style={{ color: "var(--text-muted)" }}
+            />
+            <input
               type="text"
               placeholder="Search challenges by title or tag..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[rgba(240,244,255,0.06)] bg-slate-900/60 text-xs font-semibold focus:outline-none focus:border-violet-500/50 transition-colors placeholder:text-slate-500"
+              className="w-full pl-10 pr-4 py-2.5 text-xs tuf-input"
             />
           </div>
-          
-          <div className="text-xs text-[rgba(240,244,255,0.4)] font-semibold font-mono flex items-center gap-2">
-            <span>Found: <strong className="text-violet-400">{filtered.length}</strong> problems</span>
+          <div className="text-xs font-mono" style={{ color: "var(--text-secondary)" }}>
+            Found: <strong style={{ color: "var(--text-primary)" }}>{filtered.length}</strong> problems
           </div>
         </div>
 
-        {/* Main Content Area */}
         {loading ? (
-          <div className="p-20 rounded-3xl border border-[rgba(240,244,255,0.06)] bg-slate-950/60 backdrop-blur-md flex flex-col items-center justify-center gap-3">
-            <Loader2 className="w-8 h-8 animate-spin text-violet-400" />
-            <span className="text-xs text-[rgba(240,244,255,0.4)] font-semibold">Retrieving video index...</span>
+          <div className="tuf-card p-16 flex flex-col items-center justify-center gap-2.5">
+            <Loader2 className="w-7 h-7 animate-spin" style={{ color: "var(--accent)" }} />
+            <span className="text-xs" style={{ color: "var(--text-muted)" }}>
+              Loading video index...
+            </span>
           </div>
         ) : error ? (
-          <div className="p-6 rounded-2xl border border-rose-500/20 bg-rose-500/5 text-rose-400 flex items-center gap-3 text-xs">
-            <HelpCircle className="w-5 h-5 flex-shrink-0" />
-            <span className="font-semibold">{error}</span>
+          <div
+            className="p-4 rounded-xl border flex items-center gap-2.5 text-xs font-medium"
+            style={{
+              backgroundColor: "var(--danger-soft)",
+              borderColor: "var(--danger-border)",
+              color: "var(--danger)",
+            }}
+          >
+            <HelpCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-16 rounded-3xl border border-[rgba(240,244,255,0.06)] bg-slate-950/60 backdrop-blur-md text-center text-xs text-[rgba(240,244,255,0.4)] font-semibold">
+          <div className="tuf-card p-12 text-center text-xs" style={{ color: "var(--text-muted)" }}>
             No coding challenges found matching that query.
           </div>
         ) : (
-          <div className="overflow-x-auto border border-[rgba(240,244,255,0.04)] rounded-2xl bg-slate-950/40 backdrop-blur-sm">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="border-b border-[rgba(240,244,255,0.06)] bg-slate-900/30">
-                  <th className="p-4 font-bold uppercase tracking-wider text-[rgba(240,244,255,0.4)]">#</th>
-                  <th className="p-4 font-bold uppercase tracking-wider text-[rgba(240,244,255,0.4)]">Title</th>
-                  <th className="p-4 font-bold uppercase tracking-wider text-[rgba(240,244,255,0.4)]">Difficulty</th>
-                  <th className="p-4 font-bold uppercase tracking-wider text-[rgba(240,244,255,0.4)]">Topic Tag</th>
-                  <th className="p-4 font-bold uppercase tracking-wider text-[rgba(240,244,255,0.4)] text-center">Video File</th>
-                  <th className="p-4 font-bold uppercase tracking-wider text-[rgba(240,244,255,0.4)] text-center">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[rgba(240,244,255,0.04)]">
-                {filtered.map((video, index) => {
-                  const tagsList = Array.isArray(video.tags)
-                    ? video.tags
-                    : video.tags
-                    ? String(video.tags).split(/,|\s+/).filter(Boolean)
-                    : [];
+          <div className="tuf-card overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr
+                    className="border-b uppercase tracking-wider font-semibold"
+                    style={{
+                      backgroundColor: "var(--bg-surface)",
+                      borderColor: "var(--border)",
+                      color: "var(--text-muted)",
+                    }}
+                  >
+                    <th className="p-3.5">#</th>
+                    <th className="p-3.5">Title</th>
+                    <th className="p-3.5">Difficulty</th>
+                    <th className="p-3.5">Topic</th>
+                    <th className="p-3.5 text-center">Video</th>
+                    <th className="p-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filtered.map((video, index) => {
+                    const tagsList = Array.isArray(video.tags)
+                      ? video.tags
+                      : video.tags
+                      ? String(video.tags).split(/,|\s+/).filter(Boolean)
+                      : [];
 
-                  const diffLower = video.difficulty?.toLowerCase();
-                  const badgeClass = 
-                    diffLower === "easy" ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" :
-                    diffLower === "medium" ? "bg-amber-500/10 text-amber-400 border-amber-500/20" :
-                    "bg-rose-500/10 text-rose-400 border-rose-500/20";
+                    const hasVideo = Boolean(video.videoUrl || video.videoSolution);
 
-                  return (
-                    <tr key={video._id} className="hover:bg-white/[0.02] transition-colors group">
-                      <td className="p-4 font-mono text-[rgba(240,244,255,0.45)]">{index + 1}</td>
-                      <td className="p-4 font-bold text-slate-100 max-w-xs truncate group-hover:text-violet-400 transition-colors">
-                        {video.title}
-                      </td>
-                      <td className="p-4">
-                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold border uppercase tracking-wider ${badgeClass}`}>
-                          {video.difficulty}
-                        </span>
-                      </td>
-                      <td className="p-4">
-                        {tagsList.map((tag) => (
-                          <span key={tag} className="px-2 py-0.5 rounded text-[10px] font-mono bg-cyan-500/5 text-cyan-400 border border-cyan-500/10 mr-1.5 last:mr-0 inline-block">
-                            {tag}
-                          </span>
-                        ))}
-                      </td>
-                      <td className="p-4 text-center">
-                        {video.videoUrl || video.videoSolution ? (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 uppercase tracking-wider">
-                            <CheckCircle className="w-3 h-3" /> Attached
-                          </span>
-                        ) : (
-                          <span className="text-[10px] text-[rgba(240,244,255,0.3)] font-semibold uppercase tracking-wider">
-                            Empty
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-4">
-                        <div className="flex items-center justify-center gap-2">
-                          <Link
-                            href={`/admin/upload/${video._id}`}
-                            className="p-2 rounded-lg bg-violet-500/5 border border-violet-500/10 hover:bg-violet-500/15 text-violet-400 transition-all active:scale-95 flex items-center gap-1 font-bold text-[10px]"
-                            title="Upload explanation"
-                          >
-                            <Upload className="w-3.5 h-3.5" /> Upload
-                          </Link>
-                          {(video.videoUrl || video.videoSolution) && (
-                            <button
-                              disabled={deletingId === video._id}
-                              onClick={() => handleDelete(video._id)}
-                              className="p-2 rounded-lg bg-rose-500/5 border border-rose-500/10 hover:bg-rose-500/15 text-rose-400 transition-all active:scale-95 disabled:opacity-50"
-                              title="Delete Video Solution"
+                    return (
+                      <tr
+                        key={video._id}
+                        className="border-b last:border-b-0 transition-colors"
+                        style={{ borderColor: "var(--border)" }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.backgroundColor = "var(--row-hover)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.backgroundColor = "transparent";
+                        }}
+                      >
+                        <td className="p-3.5 font-mono" style={{ color: "var(--text-muted)" }}>
+                          {index + 1}
+                        </td>
+                        <td className="p-3.5 font-semibold max-w-xs truncate" style={{ color: "var(--text-primary)" }}>
+                          {video.title}
+                        </td>
+                        <td className="p-3.5">
+                          <DifficultyBadge difficulty={video.difficulty} />
+                        </td>
+                        <td className="p-3.5">
+                          {tagsList.map((tag) => (
+                            <span
+                              key={tag}
+                              className="px-2 py-0.5 rounded text-[11px] font-mono border mr-1.5 inline-block"
+                              style={{
+                                backgroundColor: "var(--bg-inset)",
+                                borderColor: "var(--border)",
+                                color: "var(--text-secondary)",
+                              }}
                             >
-                              {deletingId === video._id ? (
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              ) : (
-                                <Trash2 className="w-3.5 h-3.5" />
-                              )}
-                            </button>
+                              {tag}
+                            </span>
+                          ))}
+                        </td>
+                        <td className="p-3.5 text-center">
+                          {hasVideo ? (
+                            <span
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-[11px] font-medium border"
+                              style={{
+                                backgroundColor: "var(--success-soft)",
+                                borderColor: "var(--success-border)",
+                                color: "var(--success)",
+                              }}
+                            >
+                              <CheckCircle2 className="w-3 h-3" /> Attached
+                            </span>
+                          ) : (
+                            <span className="text-[11px]" style={{ color: "var(--text-muted)" }}>
+                              None
+                            </span>
                           )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                        </td>
+                        <td className="p-3.5 text-right">
+                          <div className="flex items-center justify-end gap-2">
+                            <Link
+                              href={`/admin/upload/${video._id}`}
+                              className="px-3 py-1.5 rounded-lg text-xs btn-ghost inline-flex items-center gap-1.5"
+                            >
+                              <Upload className="w-3.5 h-3.5" style={{ color: "var(--accent-text)" }} /> Upload
+                            </Link>
+                            {hasVideo && (
+                              <button
+                                disabled={deletingId === video._id}
+                                onClick={() => handleDelete(video._id)}
+                                className="p-1.5 rounded-lg border cursor-pointer disabled:opacity-50"
+                                style={{
+                                  backgroundColor: "var(--danger-soft)",
+                                  borderColor: "var(--danger-border)",
+                                  color: "var(--danger)",
+                                }}
+                                title="Delete Video Solution"
+                              >
+                                {deletingId === video._id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>

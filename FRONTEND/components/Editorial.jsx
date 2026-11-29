@@ -1,4 +1,5 @@
 "use client";
+
 import { useState, useRef, useEffect } from "react";
 import { Pause, Play } from "lucide-react";
 
@@ -8,10 +9,10 @@ const Editorial = ({ secureUrl, thumbnailUrl, duration }) => {
   const [currentTime, setCurrentTime] = useState(0);
   const [isHovering, setIsHovering] = useState(false);
 
-  // Format seconds to MM:SS
   const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
+    const safe = Number(seconds) || 0;
+    const mins = Math.floor(safe / 60);
+    const secs = Math.floor(safe % 60);
     return `${mins}:${secs < 10 ? "0" : ""}${secs}`;
   };
 
@@ -26,14 +27,11 @@ const Editorial = ({ secureUrl, thumbnailUrl, duration }) => {
     }
   };
 
-  // Update current time during playback
   useEffect(() => {
     const video = videoRef.current;
-
     const handleTimeUpdate = () => {
       if (video) setCurrentTime(video.currentTime);
     };
-
     if (video) {
       video.addEventListener("timeupdate", handleTimeUpdate);
       return () => video.removeEventListener("timeupdate", handleTimeUpdate);
@@ -42,11 +40,11 @@ const Editorial = ({ secureUrl, thumbnailUrl, duration }) => {
 
   return (
     <div
-      className="relative w-full max-w-2xl mx-auto rounded-xl overflow-hidden shadow-lg"
+      className="relative w-full max-w-2xl mx-auto rounded-xl overflow-hidden border"
+      style={{ borderColor: "var(--border)", backgroundColor: "#000" }}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
     >
-      {/* Video Element */}
       <video
         ref={videoRef}
         src={secureUrl}
@@ -55,41 +53,37 @@ const Editorial = ({ secureUrl, thumbnailUrl, duration }) => {
         className="w-full aspect-video bg-black cursor-pointer"
       />
 
-      {/* Video Controls Overlay */}
       <div
-        className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/70 to-transparent p-4 transition-opacity ${
+        className={`absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4 transition-opacity ${
           isHovering || !isPlaying ? "opacity-100" : "opacity-0"
         }`}
       >
-        {/* Play/Pause Button */}
-        <button
-          onClick={togglePlayPause}
-          className="btn btn-circle btn-primary mr-3"
-          aria-label={isPlaying ? "Pause" : "Play"}
-        >
-          {isPlaying ? <Pause /> : <Play />}
-        </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={togglePlayPause}
+            className="w-9 h-9 rounded-full flex items-center justify-center text-white shrink-0 cursor-pointer"
+            style={{ backgroundColor: "var(--accent)" }}
+            aria-label={isPlaying ? "Pause" : "Play"}
+          >
+            {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
+          </button>
 
-        {/* Progress Bar */}
-        <div className="flex items-center w-full mt-2">
-          <span className="text-white text-sm mr-2">
-            {formatTime(currentTime)}
-          </span>
+          <span className="text-white text-xs font-mono">{formatTime(currentTime)}</span>
+
           <input
             type="range"
             min="0"
-            max={duration}
+            max={duration || 100}
             value={currentTime}
             onChange={(e) => {
               if (videoRef.current) {
                 videoRef.current.currentTime = Number(e.target.value);
               }
             }}
-            className="range range-primary range-xs flex-1"
+            className="flex-1 accent-[#EA580C] cursor-pointer"
           />
-          <span className="text-white text-sm ml-2">
-            {formatTime(duration)}
-          </span>
+
+          <span className="text-white text-xs font-mono">{formatTime(duration)}</span>
         </div>
       </div>
     </div>
